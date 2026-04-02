@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>[APP TITLE] - Login</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&family=Inter:wght@400;700&family=Space+Grotesk:wght@300;700&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "outline": "#989178",
+                        "surface-dim": "#131313",
+                        "error-container": "#93000a",
+                        "primary-fixed": "#ffe258",
+                        "surface-container-high": "#2a2a2a",
+                        "on-primary": "#393000",
+                        "on-secondary": "#412d00",
+                        "surface-bright": "#393939",
+                        "surface-container": "#20201f",
+                        "on-surface": "#e5e2e1",
+                        "surface-container-lowest": "#0e0e0e",
+                        "on-background": "#e5e2e1",
+                        "background": "#131313",
+                        "surface-variant": "#353535",
+                        "surface-container-highest": "#353535",
+                        "on-surface-variant": "#cfc6ac",
+                        "primary": "#fff1c1",
+                        "error": "#ffb4ab",
+                        "surface": "#131313",
+                        "on-error": "#690005",
+                        "secondary": "#e9c176",
+                        "primary-container": "#f5d41e",
+                    },
+                    fontFamily: {
+                        "headline": ["Newsreader"],
+                        "body": ["Inter"],
+                        "label": ["Space Grotesk"]
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0px"
+                    },
+                },
+            },
+        }
+    </script>
+    <style>
+        body {
+            background-image: radial-gradient(circle at 50% 50%, #1a1a1a 0%, #0e0e0e 100%)
+        }
+        .grain {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 9999; opacity: 0.05;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+        .brutalist-shadow {
+            box-shadow: 8px 8px 0 0 #f5d41e;
+        }
+    </style>
+</head>
+<body class="bg-surface-container-lowest text-on-surface font-body selection:bg-primary-container selection:text-on-primary min-w-[1024px] overflow-x-auto min-h-screen flex items-center justify-center">
+    <div class="grain"></div>
+
+    <main class="w-full max-w-md p-8 relative z-10">
+        <!-- Header -->
+        <div class="text-center mb-12">
+            <h1 class="font-headline text-5xl font-black italic uppercase tracking-tighter text-primary-container mb-2">
+                [APP TITLE]
+            </h1>
+        </div>
+
+        <!-- Login Form -->
+        <div class="bg-surface border-4 border-outline p-8 brutalist-shadow">
+            <!-- Error Message Placeholder (Hidden by default, shown via Jinja) -->
+            <div class="bg-error-container border-l-4 border-error text-error p-3 mb-6 font-label text-xs font-bold uppercase tracking-widest">
+                [ERROR: INVALID CREDENTIALS]
+            </div>
+
+            <form class="flex flex-col gap-6">
+                <!-- Username Input -->
+                <div class="flex flex-col gap-2">
+                    <label class="font-label text-xs font-bold uppercase tracking-widest text-on-surface-variant">Username</label>
+                    <input type="text" class="bg-surface-container-highest border-2 border-outline-variant text-on-surface p-3 font-body focus:border-primary-container focus:ring-0 transition-colors" placeholder="Player1" required>
+                </div>
+
+                <!-- Password Input -->
+                <div class="flex flex-col gap-2">
+                    <label class="font-label text-xs font-bold uppercase tracking-widest text-on-surface-variant">Password</label>
+                    <input type="password" class="bg-surface-container-highest border-2 border-outline-variant text-on-surface p-3 font-body focus:border-primary-container focus:ring-0 transition-colors" placeholder="••••••••" required>
+                </div>
+
+                <!-- Submit Button -->
+                <button type="submit" class="mt-4 bg-primary-container text-on-primary font-headline text-2xl font-black uppercase py-4 hover:bg-white transition-colors active:translate-y-1">
+                    LOGIN
+                </button>
+            </form>
+        </div>
+
+        <!-- Links -->
+        <div class="mt-8 text-center">
+            <p class="font-label text-sm text-outline uppercase tracking-widest">
+                NO USER YET? 
+                <a href="#" class="text-primary-container font-bold hover:text-white transition-colors underline decoration-2 underline-offset-4">REGISTER HERE</a>
+            </p>
+        </div>
+    </main>
+</body>
+</html>

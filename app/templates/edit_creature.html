@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Edit Creature Template</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+    <style>
+        .cropper-container { max-width: 500px; margin-top: 10px; }
+        #image-to-crop { max-width: 100%; display: block; }
+        .preview-container { margin-top: 10px; }
+        .token-preview {
+            width: 100px; height: 100px;
+            overflow: hidden;
+            border: none;
+            background: transparent;
+        }
+        .token-preview.framed { 
+            border: 3px solid #e5e5e5;
+            background: #111;
+            box-shadow: 2px 2px 0px #000;
+        }
+        .token-preview img { width: 100%; height: 100%; object-fit: cover; }
+    </style>
+</head>
+<body data-session-state="{{ session_state }}">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <ul class="flashes">
+        {% for category, message in messages %}
+          <li class="{{ category }}" style="color: {% if category == 'error' %}red{% else %}green{% endif %};">{{ message }}</li>
+        {% endfor %}
+        </ul>
+      {% endif %}
+    {% endwith %}
+    <h1>Edit Creature Template: {{ creature.name }}</h1>
+    
+    {% if creature.image_path %}
+        <div style="margin-bottom: 20px;">
+            <p>Current Portrait:</p>
+            <img src="{{ url_for('static', filename=creature.image_path) }}" alt="Current Portrait" width="150" style="border: 2px solid #333;">
+        </div>
+    {% endif %}
+
+    <form id="edit-form" method="POST" action="{{ url_for('gm.edit_creature', creature_id=creature.id) }}" enctype="multipart/form-data">
+        <!-- Hidden fields for crop data -->
+        <input type="hidden" name="crop_x" id="crop_x" value="{{ creature.crop_x }}">
+        <input type="hidden" name="crop_y" id="crop_y" value="{{ creature.crop_y }}">
+        <input type="hidden" name="crop_w" id="crop_w" value="{{ creature.crop_w }}">
+        <input type="hidden" name="crop_h" id="crop_h" value="{{ creature.crop_h }}">
+
+        <p>
+            <label>Name:</label><br>
+            <input type="text" name="name" value="{{ creature.name }}" required>
+        </p>
+        <p>
+            <label>Max HP:</label><br>
+            <input type="number" name="max_hp" value="{{ creature.max_hp }}" required>
+        </p>
+        <p>
+            <label>Current HP:</label><br>
+            <input type="number" name="current_hp" value="{{ creature.current_hp }}" required>
+        </p>
+        <p>
+            <label>Update Portrait:</label><br>
+            <input type="file" name="portrait" id="portrait-input" accept="image/*">
+        </p>
+        
+        <div id="cropper-wrapper" style="display: none;">
+            <div class="cropper-container">
+                <img id="image-to-crop">
+            </div>
+            <div class="preview-container">
+                <p>Preview:</p>
+                <div id="preview-box" class="token-preview {% if creature.has_frame %}framed{% endif %}">
+                    <img id="preview-img">
+                </div>
+            </div>
+        </div>
+
+        <p>
+            <label>
+                <input type="checkbox" name="has_frame" id="has-frame-checkbox" {% if creature.has_frame %}checked{% endif %}>
+                Add stylized frame
+            </label>
+        </p>
+        <button type="submit">Save Changes</button>
+    </form>
+    <br>
+    <a href="{{ url_for('gm.dashboard') }}">Cancel</a>
+
+    <script>
+        const portraitInput = document.getElementById('portrait-input');
+        const cropperWrapper = document.getElementById('cropper-wrapper');
+        const imageToCrop = document.getElementById('image-to-crop');
+        const previewImg = document.getElementById('preview-img');
+        const previewBox = document.getElementById('preview-box');
+        const hasFrameCheckbox = document.getElementById('has-frame-checkbox');
+        
+        const cropX = document.getElementById('crop_x');
+        const cropY = document.getElementById('crop_y');
+        const cropW = document.getElementById('crop_w');
+        const cropH = document.getElementById('crop_h');
+
+        let cropper;
+
+        hasFrameCheckbox.addEventListener('change', function() {
+            if (this.checked) {
+                previewBox.classList.add('framed');
+            } else {
+                previewBox.classList.remove('framed');
+            }
+        });
+
+        portraitInput.addEventListener('change', function(e) {
+            const files = e.target.files;
+            if (files && files.length > 0) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    cropperWrapper.style.display = 'block';
+                    imageToCrop.src = event.target.result;
+                    
+                    if (cropper) {
+                        cropper.destroy();
+                    }
+                    
+                    cropper = new Cropper(imageToCrop, {
+                        aspectRatio: NaN, // Allow free resizing for creatures
+                        viewMode: 1,
+                        crop(event) {
+                            cropX.value = event.detail.x;
+                            cropY.value = event.detail.y;
+                            cropW.value = event.detail.width;
+                            cropH.value = event.detail.height;
+                            
+                            // Update preview
+                            const canvas = cropper.getCroppedCanvas({
+                                width: 200,
+                                height: 200
+                            });
+                            previewImg.src = canvas.toDataURL();
+                        }
+                    });
+                };
+                reader.readAsDataURL(files[0]);
+            }
+        });
+    </script>
+</body>
+</html>

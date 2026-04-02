@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dashboard</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/ui.css') }}">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <script src="{{ url_for('static', filename='js/ui_utils.js') }}"></script>
+    <style>
+        .cropper-container { max-width: 500px; margin-top: 10px; }
+        #image-to-crop { max-width: 100%; display: block; }
+        .preview-container { margin-top: 10px; }
+        .token-preview {
+            width: 100px; height: 100px;
+            overflow: hidden;
+            border: none;
+            background: transparent;
+        }
+        .token-preview.framed { 
+            border: 3px solid #e5e5e5;
+            background: #111;
+            box-shadow: 2px 2px 0px #000;
+        }
+        .token-preview img { width: 100%; height: 100%; object-fit: cover; }
+        .board-token {
+            /* This ensures the image scales to fit the box you draw */
+            box-sizing: border-box;
+        }
+        .board-token img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        .framed-token {
+            background-color: #111;
+            border: 3px solid #e5e5e5; /* Off-white/bone color */
+            box-shadow: 4px 4px 0px #000; /* Harsh drop shadow */
+            padding: 4px;
+        }
+        /* HP Status Overlays */
+        .status-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            color: white;
+            text-shadow: 2px 2px 4px #000;
+            pointer-events: none; /* Let clicks pass through to the image */
+            z-index: 15;
+            background: rgba(0,0,0,0.5);
+        }
+        .status-knocked { color: #ffeb3b; }
+        .status-dead { color: #f44336; background: rgba(100,0,0,0.6); }
+        .resize-handle {
+            position: absolute;
+            right: 0;
+            bottom: 0;
+            width: 15px;
+            height: 15px;
+            background-color: rgba(255, 255, 255, 0.5);
+            cursor: nwse-resize; /* Shows the diagonal resize arrow */
+            z-index: 10;
+        }
+        
+        /* HP Status Overlays */
+        .status-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            color: white;
+            text-shadow: 2px 2px 4px #000;
+            pointer-events: none; /* Let clicks pass through to the image */
+            z-index: 15;
+            background: rgba(0,0,0,0.5);
+        }
+        .status-knocked { color: #ffeb3b; }
+        .status-dead { color: #f44336; background: rgba(100,0,0,0.6); }
+        .grayscale { filter: grayscale(100%); }
+        .framed-player-token { 
+            border-radius: 50% !important; 
+            border: 3px solid #e5e5e5 !important; 
+            box-shadow: 2px 2px 0px #000 !important; 
+            padding: 2px !important; 
+            background-color: #111 !important; 
+            box-sizing: border-box !important; 
+            object-fit: cover !important;
+        }
+        .no-frame-player-token { 
+            border-radius: 0 !important; 
+            border: none !important; 
+            background-color: transparent !important; 
+            box-sizing: border-box !important; 
+            box-shadow: none !important;
+            padding: 0 !important;
+            object-fit: contain !important;
+        }
+    </style>
+</head>
+<body data-session-state="{{ session_state }}">
+    <div style="text-align: right; padding: 10px;">
+        <a href="{{ url_for('auth.logout') }}" data-testid="nav-logout" style="color: red; text-decoration: none; font-weight: bold;">Logout</a>
+    </div>
+    <div id="toast-container"></div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <ul class="flashes" style="list-style-type: none; padding: 0;">
+        {% for category, message in messages %}
+          <li class="{{ category }}" style="padding: 10px; margin-bottom: 10px; border-radius: 5px; color: white; background-color: {% if category == 'error' %}#d9534f{% else %}#5cb85c{% endif %};">{{ message }}</li>
+        {% endfor %}
+        </ul>
+      {% endif %}
+    {% endwith %}
+
+{% if active_session %}
+<button type="button" id="toggle-curtain-btn" data-testid="toggle-curtain-btn" style="margin-bottom: 10px;">
+    {% if active_session.curtain_dropped %}Raise Curtain{% else %}Drop Curtain{% endif %}
+</button>
+{% endif %}
+<br><br>
+{% if active_session %}
+<button type="button" id="start-battle-btn" data-testid="btn-start-battle" style="margin-bottom: 10px;" {% if active_session.state != 'waiting' or placed_creatures|length == 0 %}disabled{% endif %}>
+    Start Battle
+</button>
+    <div id="combat-tracker-panel" style="margin-top: 20px; padding: 15px; background: #eee; border: 2px solid #333; display: inline-block; vertical-align: top; {% if active_session.state != 'battle' %}opacity: 0.5; pointer-events: none;{% endif %}">
+        <h3>Combat Tracker</h3>
+        <p>Round: <strong id="gm-round-number">{{ active_session.current_round if active_session.current_round is not none else 'None' }}</strong></p>
+        <p>Current Turn: <strong id="gm-side-name" style="color: {% if active_session.current_side == 'party' %}green{% elif active_session.current_side == 'enemies' %}red{% else %}grey{% endif %};">
+            {{ active_session.current_side if active_session.current_side is not none else 'None' }}
+        </strong></p>
+        <button id="end-turn-btn" data-testid="btn-end-turn" style="padding: 10px; background: #333; color: white; cursor: pointer;" {% if active_session.state != 'battle' or active_session.current_side is none %}disabled{% endif %}>End Turn</button>
+        <button id="reset-hp-btn" data-testid="btn-reset-hp" style="padding: 10px; background: #ff9800; color: white; cursor: pointer; margin-left: 10px;">Reset HP</button>
+        <button id="finish-fight-btn" data-testid="btn-finish-fight" style="padding: 10px; background: #d32f2f; color: white; cursor: pointer; margin-left: 10px;" {% if active_session.state != 'battle' %}disabled{% endif %}>Finish Fight</button>
+    </div>
+
+    <!-- GM Dice Roller -->
+    <div style="margin-top: 20px; margin-left: 20px; padding: 15px; background: #eee; border: 2px solid #333; display: inline-block; vertical-align: top;">
+        <h3>GM Dice Roller</h3>
+        <input type="text" id="gm-dice-formula" value="1d20" style="padding: 5px; width: 60px;">
+        <label style="margin-left: 10px; font-size: 0.9em;">
+            <input type="checkbox" id="gm-private-roll"> Private Roll
+        </label>
+        <button id="gm-roll-btn" style="padding: 5px 10px; margin-left: 10px;">Roll</button>
+        <div id="gm-throw-tracker" style="margin-top: 10px; height: 100px; width: 250px; overflow-y: auto; background: #fff; border: 1px solid #ccc; padding: 5px; font-size: 0.9em;">
+            <!-- Log entries go here -->
+        </div>
+    </div>
+
+    <!-- Connected Players Tracker -->
+    <div style="margin-top: 20px; margin-left: 20px; padding: 15px; background: #eee; border: 2px solid #333; display: inline-block; vertical-align: top; min-width: 250px;">
+        <h3>Connected Players</h3>
+        <ul id="connected-players-list" style="list-style-type: none; padding: 0; margin: 0;">
+            <li style="color: #666; font-style: italic;">Waiting for players...</li>
+        </ul>
+        
+        <h3 style="margin-top: 20px;">Spectators</h3>
+        <ul id="connected-spectators-list" style="list-style-type: none; padding: 0; margin: 0;">
+            <li style="color: #666; font-style: italic;">No spectators...</li>
+        </ul>
+    </div>
+    <br><br>
+{% endif %}
+
+{% if active_session and active_session.active_background %}
+<div id="gm-battle-board" style="
+    width: 640px; 
+    height: 360px; 
+    margin: 0 auto;
+    background-color: #000;
+    border: 2px solid #333;
+    position: relative;
+    overflow: hidden;">
+    
+    <!-- Draggable Background Layer -->
+    <div id="board-background" style="
+        position: absolute;
+        left: {{ active_session.bg_x_pos }}%;
+        top: {{ active_session.bg_y_pos }}%;
+        width: {{ active_session.bg_width }}%;
+        height: {{ active_session.bg_height }}%;
+        z-index: 0;
+    ">
+        <img src="{{ url_for('static', filename=active_session.active_background.image_path) }}" style="width: 100%; height: 100%; object-fit: fill; pointer-events: none;">
+    </div>
+    
+    <!-- GM only: resize handle for background (fixed to the container, not the image) -->
+    <div class="bg-resize-handle" style="position: absolute; right: 0; bottom: 0; width: 20px; height: 20px; background: rgba(255,255,255,0.5); cursor: nwse-resize; z-index: 5;"></div>
+
+    {% for placed_creature in placed_creatures %}
+    <div class="board-token {% if placed_creature.creature.has_frame %}framed-token{% endif %}" data-token-id="{{ placed_creature.id }}" style="
+        position: absolute;
+        left: {{ placed_creature.x_pos }}%; 
+        top: {{ placed_creature.y_pos }}%; 
+        width: {{ placed_creature.width }}%; 
+        height: {{ placed_creature.height }}%; 
+        z-index: {{ placed_creature.z_index }}">
+        
+        <!-- HP Display for GM -->
+        <div style="position: absolute; top: -50px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); color: white; padding: 4px 8px; font-size: 14px; border-radius: 4px; white-space: nowrap; z-index: 20; display: flex; flex-direction: column; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.5);">
+            <div style="font-size: 14px; font-weight: bold; color: #fff; margin-bottom: 2px;">{{ placed_creature.creature.name }}</div>
+            <div style="font-size: 12px; color: #ccc;">
+                HP: <span class="editable-hp" data-id="{{ placed_creature.id }}" data-type="creature" data-hp-type="current" style="cursor: pointer; border-bottom: 1px dashed #888; padding: 0 2px;" title="Click to edit current HP">{{ placed_creature.current_hp }}</span> / <span class="editable-hp" data-id="{{ placed_creature.id }}" data-type="creature" data-hp-type="max" style="cursor: pointer; border-bottom: 1px dashed #888; padding: 0 2px;" title="Click to edit max HP">{{ placed_creature.max_hp }}</span>
+                <button class="undo-hp-btn" data-id="{{ placed_creature.id }}" data-type="creature" style="font-size: 10px; padding: 1px 3px; margin-left: 5px; background: #555; border:none; color:white; cursor:pointer; border-radius: 2px;" onmousedown="event.stopPropagation();">Undo</button>
+            </div>
+        </div>
+
+        <div style="position: relative; width: 100%; height: 100%;">
+            <img src="{% if placed_creature.creature.image_path %}{{ url_for('static', filename=placed_creature.creature.image_path) }}{% else %}# {% endif %}" alt="Creature Token" 
+                 id="img-creature-{{ placed_creature.id }}" 
+                 class="creature-img-instance-{{ placed_creature.id }} {% if placed_creature.current_hp is not none and placed_creature.current_hp < 0 %}grayscale{% endif %}">
+            
+            <div id="overlay-creature-{{ placed_creature.id }}" 
+                 class="status-overlay creature-overlay-instance-{{ placed_creature.id }} {% if placed_creature.current_hp is not none %}{% if placed_creature.current_hp == 0 %}status-knocked{% elif placed_creature.current_hp < 0 %}status-dead{% endif %}{% endif %}" 
+                 {% if placed_creature.current_hp is none or placed_creature.current_hp > 0 %}style="display: none;"{% endif %}>
+                {% if placed_creature.current_hp is not none %}
+                    {% if placed_creature.current_hp == 0 %}KO{% elif placed_creature.current_hp < 0 %}DEAD{% endif %}
+                {% endif %}
+            </div>
+        </div>
+
+        <div style="position: absolute; bottom: -25px; left: 50%; transform: translateX(-50%); display: flex; gap: 5px; z-index: 20;">
+            <button type="button" class="toggle-hp-btn" data-token-id="{{ placed_creature.id }}" style="font-size: 10px; padding: 2px 5px; background: {% if placed_creature.hp_visible %}#4caf50{% else %}#f44336{% endif %}; color: white; border: none; border-radius: 2px; cursor: pointer;" onmousedown="event.stopPropagation();">
+                HP
+            </button>
+            <button type="button" class="toggle-name-btn" data-token-id="{{ placed_creature.id }}" style="font-size: 10px; padding: 2px 5px; background: {% if placed_creature.name_visible %}#4caf50{% else %}#f44336{% endif %}; color: white; border: none; border-radius: 2px; cursor: pointer;" onmousedown="event.stopPropagation();">
+                Name
+            </button>
+            <button type="button" class="remove-instance-btn" data-token-id="{{ placed_creature.id }}" 
+                    style="font-size: 10px; padding: 2px 5px; background: #d32f2f; color: white; border: none; border-radius: 2px; cursor: pointer;
+                           {% if active_session.state == 'battle' and not active_session.curtain_dropped %}display: none;{% endif %}" 
+                    onmousedown="event.stopPropagation();">
+                Remove
+            </button>
+        </div>
+        <div class="resize-handle" style="{% if active_session.state == 'battle' and not active_session.curtain_dropped %}display: none;{% endif %}"></div>
+    </div>
+    {% endfor %}
+    
+    <!-- Active Player Characters -->
+        <div id="gm-player-tokens-container">
+    {% for active_char in active_characters %}
+    <div class="board-token player-token" style="
+        position: absolute;
+        bottom: 5%; 
+        left: {{ 10 + loop.index0 * 15 }}%; 
+        width: 10%; 
+        height: 15%; 
+        z-index: 30;">
+        
+        <!-- HP Display for GM -->
+        <div style="position: absolute; top: -25px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); color: white; padding: 2px 5px; font-size: 14px; border-radius: 3px; white-space: nowrap; z-index: 40;">
+            HP: <span class="editable-hp" data-id="{{ active_char.id }}" data-type="character" data-hp-type="current" style="cursor: pointer; border-bottom: 1px dashed #888; padding: 0 2px;" title="Click to edit current HP">{{ active_char.current_hp }}</span> / <span class="editable-hp" data-id="{{ active_char.id }}" data-type="character" data-hp-type="max" style="cursor: pointer; border-bottom: 1px dashed #888; padding: 0 2px;" title="Click to edit max HP">{{ active_char.max_hp }}</span>
+            <button class="undo-hp-btn" data-id="{{ active_char.id }}" data-type="character" style="font-size: 10px; padding: 1px 3px; margin-left: 5px; background: #555; border:none; color:white; cursor:pointer;" onmousedown="event.stopPropagation();">Undo</button>
+        </div>
+
+        <div style="position: relative; width: 100%; height: 100%;">
+                <img src="{% if active_char.image_path %}{{ url_for('static', filename=active_char.image_path) }}{% else %}# {% endif %}" alt="{{ active_char.name }}" 
+                     id="img-character-{{ active_char.id }}"
+                     class="{% if active_char.has_frame %}framed-player-token{% else %}no-frame-player-token{% endif %} {% if active_char.current_hp is not none and active_char.current_hp < 0 %}grayscale{% endif %}"
+                     style="border-color: {% if active_char.turn_finished %}#4caf50{% else %}#f44336{% endif %} !important; width: 100%; height: 100%;">
+                
+                <div id="overlay-character-{{ active_char.id }}" 
+                     class="status-overlay {% if active_char.current_hp is not none %}{% if active_char.current_hp == 0 %}status-knocked{% elif active_char.current_hp < 0 %}status-dead{% endif %}{% endif %}" 
+                     style="display: {% if active_char.current_hp is not none and active_char.current_hp <= 0 %}flex{% else %}none{% endif %}; font-size: 14px;">
+                    {% if active_char.current_hp is not none %}
+                        {% if active_char.current_hp == 0 %}KO{% elif active_char.current_hp < 0 %}DEAD{% endif %}
+                    {% endif %}
+                </div>
+
+                <div style="position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); padding: 2px 5px; border-radius: 3px; font-size: 12px; color: white; white-space: nowrap;">
+                    {{ active_char.name }}
+                </div>
+        </div>
+    </div>
+    {% endfor %}
+    </div>
+</div>
+{% else %}
+<div style="
+    width: 640px; 
+    height: 360px; 
+    margin: 0 auto;
+    background-color: #111; 
+    border: 2px solid #333;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #666;">
+    <p>No background set</p>
+</div>
+{% endif %}
+<h1>List of Pending Users</h1>
+{% for user in pending_users %}
+    <p>{{ user.username }}</p>
+    <form action="{{ url_for('auth.approve_user', user_id=user.id) }}" method="POST">
+        <button type="submit">Approve</button>
+    </form>
+    <form action="{{ url_for('auth.reject_user', user_id=user.id) }}" method="POST">
+        <button type="submit">Reject</button>
+    </form>
+{% endfor %}
+<h1>List of Creatures</h1>
+{% for creature in creatures %}
+    <p>{{ creature.name }}</p>
+    <p>{{ creature.max_hp }}</p>
+    {% if creature.image_path %}
+    <img src="{{ url_for('static', filename=creature.image_path) }}" alt="Creature Image" width="100">
+    {% endif %}
+    <form action="{{ url_for('gm.delete_creature', creature_id=creature.id)}}" method="POST" style="display:inline;">
+        <button type="submit">Delete</button>
+    </form>
+    <a href="{{ url_for('gm.edit_creature', creature_id=creature.id) }}"><button type="button">Edit</button></a>
+    <form action="{{ url_for('gm.place_creature', creature_id=creature.id)}}" method="POST" style="display:inline;">
+        <button type="submit" class="add-creature-btn" data-testid="btn-add-creature-{{ creature.id }}"
+                {% if active_session.state == 'battle' and not active_session.curtain_dropped %}disabled style="opacity: 0.5; cursor: not-allowed;"{% endif %}>
+            Add Creature to Board
+        </button>
+    </form>
+{% endfor %}
+<h1>List of Backgrounds</h1>
+{% for background in backgrounds %}
+    <p>{{ background.name }}</p>
+    {% if background.image_path %}
+        <img src="{{ url_for('static', filename=background.image_path) }}" alt="Background Image" width="200">
+    {% endif %}
+    <form action="{{ url_for('gm.delete_background', background_id=background.id) }}" method="POST">
+        <button type="submit">Delete</button>
+    </form>
+    <form action="{{ url_for('gm.set_background', background_id=background.id) }}" method="POST">
+        <button type="submit" data-testid="btn-set-background-{{ background.id }}">Set as Background</button>
+    </form>
+{% endfor %}
+    <h1>Create Creature</h1>
+    <form action="{{ url_for('gm.create_creature') }}" method="POST" enctype="multipart/form-data">
+        <!-- Hidden fields for crop data -->
+        <input type="hidden" name="crop_x" id="crop_x" value="0">
+        <input type="hidden" name="crop_y" id="crop_y" value="0">
+        <input type="hidden" name="crop_w" id="crop_w" value="0">
+        <input type="hidden" name="crop_h" id="crop_h" value="0">
+
+        <p>
+            <label>Name:</label><br>
+            <input type="text" name="name" required>
+        </p>
+        <p>
+            <label>Max HP:</label><br>
+            <input type="number" name="max_hp" required>
+        </p>
+        <p>
+            <label>Image:</label><br>
+            <input type="file" name="portrait" id="portrait-input" accept="image/*">
+        </p>
+
+        <div id="cropper-wrapper" style="display: none;">
+            <div class="cropper-container">
+                <img id="image-to-crop">
+            </div>
+            <div class="preview-container">
+                <p>Preview:</p>
+                <div id="preview-box" class="token-preview">
+                    <img id="preview-img">
+                </div>
+            </div>
+        </div>
+
+        <p>
+            <label>
+                <input type="checkbox" name="has_frame" id="has-frame-checkbox"> Add stylized frame
+            </label>
+        </p>
+        <button type="submit">Create Creature</button>
+    </form>
+
+    <script>
+        // Creature Creation Cropper
+        const portraitInput = document.getElementById('portrait-input');
+        const cropperWrapper = document.getElementById('cropper-wrapper');
+        const imageToCrop = document.getElementById('image-to-crop');
+        const previewImg = document.getElementById('preview-img');
+        const previewBox = document.getElementById('preview-box');
+        const hasFrameCheckbox = document.getElementById('has-frame-checkbox');
+        
+        const cropX = document.getElementById('crop_x');
+        const cropY = document.getElementById('crop_y');
+        const cropW = document.getElementById('crop_w');
+        const cropH = document.getElementById('crop_h');
+
+        let cropper;
+
+        if (hasFrameCheckbox) {
+            hasFrameCheckbox.addEventListener('change', function() {
+                if (this.checked) {
+                    previewBox.classList.add('framed');
+                } else {
+                    previewBox.classList.remove('framed');
+                }
+            });
+        }
+
+        if (portraitInput) {
+            portraitInput.addEventListener('change', function(e) {
+                const files = e.target.files;
+                if (files && files.length > 0) {
+                    const reader = new FileReader();
+                    reader.onload = function(event) {
+                        cropperWrapper.style.display = 'block';
+                        imageToCrop.src = event.target.result;
+                        
+                        if (cropper) {
+                            cropper.destroy();
+                        }
+                        
+                        cropper = new Cropper(imageToCrop, {
+                            aspectRatio: NaN,
+                            viewMode: 1,
+                            crop(event) {
+                                cropX.value = event.detail.x;
+                                cropY.value = event.detail.y;
+                                cropW.value = event.detail.width;
+                                cropH.value = event.detail.height;
+                                
+                                // Update preview
+                                const canvas = cropper.getCroppedCanvas({
+                                    width: 200,
+                                    height: 200
+                                });
+                                previewImg.src = canvas.toDataURL();
+                            }
+                        });
+                    };
+                    reader.readAsDataURL(files[0]);
+                }
+            });
+        }
+    </script>
+    <h1>Add Background</h1>
+    <form action="{{ url_for('gm.create_background') }}" method="POST" enctype="multipart/form-data">
+        <p>
+            <label>Name:</label><br>
+            <input type="text" name="name" required>
+        </p>
+        <p>
+            <label>Image:</label><br>
+            <input type="file" name="image" accept="image/*, image/gif" required>
+        </p>
+        <button type="submit">Upload</button>
+    </form>
+    <script src="{{ url_for('static', filename='js/gm_board.js') }}"></script>
+    <script>
+        // --- UI UTILS (TOASTS & MODALS) ---
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `<span>${message}</span><span class="toast-close">&times;</span>`;
+            container.appendChild(toast);
+            
+            const close = () => {
+                toast.style.animation = 'slideIn 0.3s ease-in reverse';
+                setTimeout(() => toast.remove(), 300);
+            };
+            
+            toast.querySelector('.toast-close').onclick = close;
+            setTimeout(close, 5000);
+        }
+
+        function showConfirm(message, onConfirm) {
+            const overlay = document.createElement('div');
+            overlay.className = 'modal-overlay';
+            overlay.innerHTML = `
+                <div class="modal-content">
+                    <p>${message}</p>
+                    <div class="modal-buttons">
+                        <button class="modal-btn modal-btn-cancel">Cancel</button>
+                        <button class="modal-btn modal-btn-confirm">Confirm</button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(overlay);
+            
+            const close = () => overlay.remove();
+            overlay.querySelector('.modal-btn-cancel').onclick = close;
+            overlay.querySelector('.modal-btn-confirm').onclick = () => {
+                onConfirm();
+                close();
+            };
+        }
+
+        const socket = io({
+            reconnection: false // Requirement: Redirect to login if server is killed
+        }); // <--- ADD THIS LINE
+        
+        const currentUserId = {{ current_user.id }};
+        socket.on('connect', function() {
+            console.log("Connected to GM dashboard!");
+            socket.emit('join_user_room', {user_id: currentUserId});
+        });
+
+        // --- GLOBAL WS DEBUGGING (O5) ---
+        socket.onAny((event, ...args) => {
+            console.log(`[WS Event] ${event}`, args);
+        });
+
+        socket.on('disconnect', function(reason) {
+            console.log("Socket disconnected:", reason);
+            if (reason === "transport close" || reason === "ping timeout") {
+                // Server likely killed or connection lost
+                console.log("Server connection lost. Showing disconnected state.");
+                // Instead of redirecting to login (impossible), show a message
+                const overlay = document.createElement('div');
+                overlay.id = 'disconnect-overlay';
+                overlay.style = 'position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); color: white; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 10001; font-family: sans-serif;';
+                overlay.innerHTML = '<h1 style="color: #f44336;">Server Stopped</h1><p>The connection to the server was lost.</p><button onclick="window.location.href=\'/login\'" style="padding: 10px 20px; background: #4caf50; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 16px;">Return to Login</button>';
+                document.body.appendChild(overlay);
+            }
+        });
+
+        // End Turn Button
+        const endTurnBtn = document.getElementById('end-turn-btn');
+        if (endTurnBtn) {
+            endTurnBtn.addEventListener('click', function() {
+                fetch('/end_turn', { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    if(data.status === 'success') {
+                        showToast("Turn ended.", "success");
+                    } else {
+                        showToast(data.message, "error");
+                    }
+                });
+            });
+        }
+
+        // Start Battle Button
+        const startBattleBtn = document.getElementById('start-battle-btn');
+        if (startBattleBtn) {
+            startBattleBtn.addEventListener('click', function() {
+                fetch('/start_battle', { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    if(data.status === 'success') {
+                        showToast("Battle started!", "success");
+                        // The battle_started socket event will handle UI updates
+                    } else {
+                        showToast(data.message, "error");
+                    }
+                });
+            });
+        }
+
+        // Reset HP Button
+        const resetHpBtn = document.getElementById('reset-hp-btn');
+        if (resetHpBtn) {
+            resetHpBtn.addEventListener('click', function() {
+                showConfirm('Are you sure you want to reset all HP and clear the throw tracker?', () => {
+                    fetch('/reset_hp', { method: 'POST' })
+                    .then(response => response.json())
+                    .then(data => {
+                        if(data.status === 'success') {
+                            showToast("HP reset complete.", "success");
+                        } else {
+                            showToast(data.message, "error");
+                        }
+                    });
+                });
+            });
+        }
+
+        // Finish Fight Button
+        const finishFightBtn = document.getElementById('finish-fight-btn');
+        if (finishFightBtn) {
+            finishFightBtn.addEventListener('click', function() {
+                showConfirm('Are you sure you want to end the battle and clear the board?', () => {
+                    fetch('/finish_fight', { method: 'POST' })
+                    .then(response => response.json())
+                    .then(data => {
+                        if(data.status === 'success') {
+                            showToast("Battle finished.", "success");
+                        } else {
+                            showToast(data.message, "error");
+                        }
+                    });
+                });
+            });
+        }
+        // Listen for turn changes
+        socket.on('turn_changed', function(data) {
+            const roundEl = document.getElementById('gm-round-number');
+            const sideEl = document.getElementById('gm-side-name');
+            if (roundEl && sideEl) {
+                roundEl.innerText = data.current_round;
+                if (data.current_side === 'party') {
+                    sideEl.innerText = "Party";
+                    sideEl.style.color = "green";
+                } else {
+                    sideEl.innerText = "Enemies";
+                    sideEl.style.color = "red";
+                }
+            }
+        });
+
+        // GM Dice Rolling Logic
+        const gmRollBtn = document.getElementById('gm-roll-btn');
+        const gmDiceFormula = document.getElementById('gm-dice-formula');
+        const gmThrowTracker = document.getElementById('gm-throw-tracker');
+
+        if (gmRollBtn) {
+            gmRollBtn.addEventListener('click', function() {
+                const formula = gmDiceFormula.value.trim() || '1d20';
+                const isPrivate = document.getElementById('gm-private-roll').checked;
+                
+                if (!/^\d+d\d+$/.test(formula)) {
+                    showToast("Please use the format NdE (e.g. 2d6 or 1d20)", "error");
+                    return;
+                }
+                socket.emit('roll_dice', { formula: formula, is_private: isPrivate });
+            });
+        }
+
+        socket.on('dice_rolled', function(data) {
+            if (gmThrowTracker) {
+                const entry = document.createElement('div');
+                entry.style.borderBottom = "1px solid #ddd";
+                entry.style.paddingBottom = "5px";
+                entry.style.marginBottom = "5px";
+                
+                // If it's a private roll, give it a special background color so the GM knows it was hidden
+                if (data.is_private) {
+                    entry.style.backgroundColor = "#ffebee"; // Light red
+                }
+                
+                entry.innerHTML = `
+                    <strong>${data.roller}</strong> <em>(${data.formula})</em> ${data.is_private ? '<span style="color:red; font-size:0.8em;">[PRIVATE]</span>' : ''}<br>
+                    <span style="color: #666;">[${data.rolls.join(', ')}]</span><br>
+                    <strong>Total: ${data.total}</strong>
+                `;
+                gmThrowTracker.prepend(entry);
+            }
+        });
+
+        socket.on('clear_throw_tracker', function() {
+            if (gmThrowTracker) {
+                gmThrowTracker.innerHTML = '';
+            }
+        });
+
+        socket.on('hp_reset_all', function() {
+            // Replaced by real-time hp_updated events
+            // window.location.reload();
+        });
+
+        // --- HP EDITING LOGIC ---
+        document.querySelectorAll('.editable-hp').forEach(el => {
+            el.addEventListener('click', function(e) {
+                e.stopPropagation(); // Prevent dragging the token while clicking HP
+                
+                // Prevent multiple clicks creating multiple inputs
+                if (this.querySelector('input')) return;
+
+                const currentVal = this.innerText.trim();
+                const input = document.createElement('input');
+                input.type = 'number';
+                input.value = currentVal;
+                input.style.width = '40px';
+                input.style.fontSize = 'inherit';
+                input.style.color = 'black';
+
+                // Replace text with input
+                this.innerHTML = '';
+                this.appendChild(input);
+                input.focus();
+
+                // Handle saving
+                const saveHp = () => {
+                    const newVal = parseInt(input.value);
+                    if (!isNaN(newVal)) {
+                        this.innerText = newVal; // Optimistic UI update
+                        socket.emit('update_hp', {
+                            id: this.dataset.id,
+                            type: this.dataset.type,
+                            hp_type: this.dataset.hpType,
+                            new_val: newVal
+                        });
+                    } else {
+                        this.innerText = currentVal; // Revert if invalid
+                    }
+                };
+
+                input.addEventListener('blur', saveHp);
+                input.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter') {
+                        input.blur();
+                    }
+                });
+            });
+        });
+
+        // --- UNDO HP LOGIC ---
+        document.querySelectorAll('.undo-hp-btn').forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                socket.emit('undo_hp', {
+                    id: this.dataset.id,
+                    type: this.dataset.type
+                });
+            });
+        });
+
+        socket.on('hp_updated', function(data) {
+            console.log("HP updated event received:", data);
+            // Update all matching current HP elements
+            const currentHpEls = document.querySelectorAll(`.editable-hp[data-id="${data.id}"][data-type="${data.type}"][data-hp-type="current"], .creature-hp-current[data-id="${data.id}"][data-type="${data.type}"]`);
+            currentHpEls.forEach(el => {
+                if (!el.querySelector('input') && data.current_hp !== null) {
+                    el.innerText = data.current_hp;
+                }
+            });
+            
+            // Update all matching max HP elements
+            const maxHpEls = document.querySelectorAll(`.editable-hp[data-id="${data.id}"][data-type="${data.type}"][data-hp-type="max"], .creature-hp-max[data-id="${data.id}"][data-type="${data.type}"]`);
+            maxHpEls.forEach(el => {
+                if (!el.querySelector('input') && data.max_hp !== null) {
+                    el.innerText = data.max_hp;
+                }
+            });
+
+            // Handle Status Overlays for GM
+            if (data.current_hp !== null) {
+                const overlay = document.getElementById(`overlay-${data.type}-${data.id}`);
+                const img = document.getElementById(`img-${data.type}-${data.id}`);
+                
+                console.log(`Updating overlay for ${data.type}-${data.id}, HP: ${data.current_hp}`);
+                if (overlay && img) {
+                    if (data.current_hp < 0) {
+                        overlay.style.display = "flex";
+                        overlay.className = "status-overlay status-dead";
+                        overlay.innerText = "DEAD";
+                        img.classList.add("grayscale");
+                    } else if (data.current_hp === 0) {
+                        overlay.style.display = "flex";
+                        overlay.className = "status-overlay status-knocked";
+                        overlay.innerText = "KO";
+                        img.classList.remove("grayscale");
+                    } else {
+                        overlay.style.display = "none";
+                        img.classList.remove("grayscale");
+                    }
+                } else {
+                    console.warn(`Overlay or image not found for ${data.type}-${data.id}`);
+                }
+            }
+        });
+        // --- TEMPLATE UPDATE LOGIC ---
+        socket.on('template_updated', function(data) {
+            showToast(`Template updated: ${data.name}`, "info");
+            // When a template is updated, we still reload to ensure all creature lists are correct
+            window.location.reload();
+        });
+
+        // --- CURTAIN LOGIC ---
+        const toggleCurtainBtn = document.getElementById('toggle-curtain-btn');
+        if (toggleCurtainBtn) {
+            toggleCurtainBtn.addEventListener('click', function() {
+                // Requirement: Update button text immediately for better UX
+                const currentText = this.innerText.trim();
+                this.innerText = (currentText === 'Drop Curtain') ? 'Raise Curtain' : 'Drop Curtain';
+                
+                // Remove the old fetch call and use WebSockets!
+                socket.emit('toggle_curtain');
+            });
+        }
+
+        socket.on('curtain_toggled', function(data) {
+            if (toggleCurtainBtn) {
+                toggleCurtainBtn.innerText = data.curtain_dropped ? 'Raise Curtain' : 'Drop Curtain';
+            }
+            // Update visibility of "Remove" buttons and resize handles
+            const isBattle = document.getElementById('combat-tracker-panel').style.opacity !== '0.5';
+            const showControls = !isBattle || data.curtain_dropped;
+            
+            document.querySelectorAll('.remove-instance-btn, .resize-handle').forEach(el => {
+                el.style.display = showControls ? 'block' : 'none';
+            });
+
+            // Update "Add Creature" buttons state
+            document.querySelectorAll('.add-creature-btn').forEach(btn => {
+                if (showControls) {
+                    btn.disabled = false;
+                    btn.style.opacity = '1';
+                    btn.style.cursor = 'pointer';
+                } else {
+                    btn.disabled = true;
+                    btn.style.opacity = '0.5';
+                    btn.style.cursor = 'not-allowed';
+                }
+            });
+        });
+        
+        socket.on('battle_started', function(data) {
+            showToast(`Battle Started! Initiative winner: ${data.winner}`, "success");
+            
+            // Update UI state without full reload
+            const startBtn = document.getElementById('start-battle-btn');
+            if (startBtn) startBtn.disabled = true;
+            
+            const tracker = document.getElementById('combat-tracker-panel');
+            if (tracker) {
+                tracker.style.opacity = '1';
+                tracker.style.pointerEvents = 'auto';
+            }
+            
+            const finishBtn = document.getElementById('finish-fight-btn');
+            if (finishBtn) finishBtn.disabled = false;
+            
+            const endTurnBtn = document.getElementById('end-turn-btn');
+            if (endTurnBtn) endTurnBtn.disabled = false;
+
+            const roundEl = document.getElementById('gm-round-number');
+            if (roundEl) roundEl.innerText = '1';
+
+            const sideEl = document.getElementById('gm-side-name');
+            if (sideEl) {
+                sideEl.innerText = data.winner === 'party' ? 'Party' : 'Enemies';
+                sideEl.style.color = data.winner === 'party' ? 'green' : 'red';
+            }
+            
+            // Hide "Remove" buttons and resize handles if curtain is not dropped
+            const curtainBtn = document.getElementById('toggle-curtain-btn');
+            const curtainDropped = curtainBtn && curtainBtn.innerText.includes('Raise');
+            if (!curtainDropped) {
+                document.querySelectorAll('.remove-instance-btn, .resize-handle').forEach(el => {
+                    el.style.display = 'none';
+                });
+                document.querySelectorAll('.add-creature-btn').forEach(btn => {
+                    btn.disabled = true;
+                    btn.style.opacity = '0.5';
+                    btn.style.cursor = 'not-allowed';
+                });
+            }
+        });
+
+        socket.on('session_reset', function(data) {
+            if (data.reason) {
+                showToast(data.reason, "info");
+            }
+            
+            // Update UI state without full reload
+            const startBtn = document.getElementById('start-battle-btn');
+            if (startBtn) {
+                startBtn.disabled = true; // Disabled because board is cleared
+            }
+            
+            const tracker = document.getElementById('combat-tracker-panel');
+            if (tracker) {
+                tracker.style.opacity = '0.5';
+                tracker.style.pointerEvents = 'none';
+            }
+            
+            const roundEl = document.getElementById('gm-round-number');
+            if (roundEl) roundEl.innerText = 'None';
+            
+            const sideEl = document.getElementById('gm-side-name');
+            if (sideEl) {
+                sideEl.innerText = 'None';
+                sideEl.style.color = 'grey';
+            }
+
+            // Clear board tokens and background
+            const board = document.getElementById('gm-battle-board');
+            if (board) {
+                // Remove all creature tokens
+                board.querySelectorAll('.board-token:not(#board-background)').forEach(el => el.remove());
+                // Reset background
+                const bgImg = document.querySelector('#board-background img');
+                if (bgImg) bgImg.src = ''; 
+                
+                // If board was visible, hide it and show "No background set" message
+                // This matches the initial state logic in dashboard.html
+                window.location.reload(); 
+            }
+
+            // Enable "Add Creature" buttons
+            document.querySelectorAll('.add-creature-btn').forEach(btn => {
+                btn.disabled = false;
+                btn.style.opacity = '1';
+                btn.style.cursor = 'pointer';
+            });
+        });
+
+        socket.on('background_changed', function(data) {
+            const bgContainer = document.getElementById('gm-battle-board');
+            const bgImg = document.querySelector('#board-background img');
+            if (bgImg && data.image_path) {
+                bgImg.src = data.image_path;
+                showToast("Background updated.", "success");
+            } else if (data.image_path) {
+                // If board wasn't visible, we might need a reload or complex DOM insertion
+                // For simplicity, if the board didn't exist, reload.
+                window.location.reload();
+            }
+        });
+
+        socket.on('token_added', function(data) {
+            showToast(`Creature added: ${data.name}`, "success");
+            
+            // Enable Start Battle button since there's now at least one creature
+            const startBtn = document.getElementById('start-battle-btn');
+            if (startBtn) startBtn.disabled = false;
+
+            // If we're on the dashboard, we can either reload or dynamically add.
+            // Reloading is safer to ensure all listeners and data-attributes are correct.
+            window.location.reload();
+        });
+
+        // --- REAL-TIME SYNC FOR PLAYER APPROVAL/REGISTRATION ---
+        socket.on('player_registered', function(data) {
+            showToast(`New player registered: ${data.username}`, "info");
+            // We could dynamically add to the list, but a simple reload is safest for the GM dashboard
+            window.location.reload();
+        });
+
+        socket.on('player_approved', function(data) {
+            showToast(`Player approved: ${data.username}`, "success");
+            window.location.reload();
+        });
+        
+        socket.on('player_rejected', function(data) {
+            showToast("Player rejected.", "info");
+            window.location.reload();
+        });
+
+        socket.on('initiative_rolled', function(data) {
+            showToast("Initiative rolled.", "info");
+            // We reload the dashboard to ensure all buttons and panel states are correctly updated from the DB
+            window.location.reload();
+        });
+
+        // --- CONNECTED PLAYERS SYNC ---
+        socket.on('players_updated', function(data) {
+            console.log("Players updated event received:", data);
+            const list = document.getElementById('connected-players-list');
+            if (list) {
+                list.innerHTML = '';
+                if (data.players && data.players.length > 0) {
+                    data.players.forEach(char => {
+                        const li = document.createElement('li');
+                        li.style.padding = "5px 0";
+                        li.style.borderBottom = "1px solid #ddd";
+                        li.style.display = "flex";
+                        li.style.justifyContent = "space-between";
+                        li.style.alignItems = "center";
+                        
+                        li.innerHTML = `
+                            <span>${char.player_username} - ${char.name}</span>
+                            <button onclick="kickPlayer(${char.id})" class="kick-btn" style="padding: 2px 5px; background: #d32f2f; color: white; border: none; cursor: pointer; font-size: 10px;">Kick</button>
+                        `;
+                        list.appendChild(li);
+                    });
+                } else {
+                    list.innerHTML = '<li style="color: #666; font-style: italic;">Waiting for players...</li>';
+                }
+            }
+
+            const specList = document.getElementById('connected-spectators-list');
+            if (specList) {
+                specList.innerHTML = '';
+                if (data.spectators && data.spectators.length > 0) {
+                    const isFull = data.players.length >= 4;
+                    data.spectators.forEach(spec => {
+                        const li = document.createElement('li');
+                        li.style.padding = "5px 0";
+                        li.style.borderBottom = "1px solid #ddd";
+                        li.style.display = "flex";
+                        li.style.justifyContent = "space-between";
+                        li.style.alignItems = "center";
+                        
+                        li.innerHTML = `
+                            <span>${spec.username}</span>
+                            <button onclick="promoteSpectator(${spec.id})" class="promote-btn"
+                                    style="padding: 2px 5px; background: ${isFull ? '#888' : '#4caf50'}; color: white; border: none; cursor: ${isFull ? 'not-allowed' : 'pointer'}; font-size: 10px;"
+                                    ${isFull ? 'disabled' : ''}>Promote</button>
+                        `;
+                        specList.appendChild(li);
+                    });
+                } else {
+                    specList.innerHTML = '<li style="color: #666; font-style: italic;">No spectators...</li>';
+                }
+            }
+
+            const container = document.getElementById('gm-player-tokens-container');
+            if (container && data.players) {
+                container.innerHTML = '';
+                data.players.forEach(function(char, index) {
+                    const leftPos = 10 + index * 15;
+                    const turnBorderColor = char.turn_finished ? '#4caf50' : '#f44336';
+                    const frameClass = char.has_frame ? 'framed-player-token' : 'no-frame-player-token';
+                    
+                    // Force the border color for framed tokens, or no border for frame-less
+                    const inlineStyle = char.has_frame ? `border-color: ${turnBorderColor} !important; border-style: solid !important; border-width: 3px !important;` : 'border: none !important;';
+                    
+                    let imageHtml = '';
+                    if (char.image_path) {
+                        imageHtml = `<img src="/static/${char.image_path}" alt="${char.name}" id="img-character-${char.id}" class="${frameClass} ${char.current_hp < 0 ? 'grayscale' : ''}" style="${inlineStyle} width: 100%; height: 100%;">`;
+                    } else {
+                        imageHtml = `<div id="img-character-${char.id}" style="width: 100%; height: 100%; background: #333; border: 2px solid ${turnBorderColor}; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; color: white;">${char.name.substring(0,3)}</div>`;
+                    }
+
+                    const tokenHtml = `
+                    <div class="board-token player-token" style="
+                        position: absolute;
+                        bottom: 5%; 
+                        left: ${leftPos}%; 
+                        width: 10%; 
+                        height: 15%; 
+                        z-index: 30;">
+                        
+                        <div style="position: absolute; top: -25px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); color: white; padding: 2px 5px; font-size: 14px; border-radius: 3px; white-space: nowrap; z-index: 40;">
+                            HP: <span class="editable-hp" data-id="${char.id}" data-type="character" data-hp-type="current" style="cursor: pointer; border-bottom: 1px dashed #888; padding: 0 2px;" title="Click to edit current HP">${char.current_hp}</span> / <span class="editable-hp" data-id="${char.id}" data-type="character" data-hp-type="max" style="cursor: pointer; border-bottom: 1px dashed #888; padding: 0 2px;" title="Click to edit max HP">${char.max_hp}</span>
+                            <button class="undo-hp-btn" data-id="${char.id}" data-type="character" style="font-size: 10px; padding: 1px 3px; margin-left: 5px; background: #555; border:none; color:white; cursor:pointer;" onmousedown="event.stopPropagation();">Undo</button>
+                        </div>
+
+                        <div style="position: relative; width: 100%; height: 100%;">
+                            ${imageHtml}
+                            
+                            <div id="overlay-character-${char.id}" 
+                                 class="status-overlay ${char.current_hp === 0 ? 'status-knocked' : (char.current_hp < 0 ? 'status-dead' : '')}" 
+                                 style="display: ${char.current_hp <= 0 ? 'flex' : 'none'}; font-size: 14px;">
+                                ${char.current_hp === 0 ? 'KO' : (char.current_hp < 0 ? 'DEAD' : '')}
+                            </div>
+
+                            <div style="position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); padding: 2px 5px; border-radius: 3px; font-size: 12px; color: white; white-space: nowrap;">
+                                ${char.name}
+                            </div>
+                        </div>
+                    </div>`;
+                    container.insertAdjacentHTML('beforeend', tokenHtml);
+                });
+                
+                // Re-bind editable HP events for newly added tokens
+                if (typeof bindEditableHpEvents === 'function') {
+                    bindEditableHpEvents();
+                } else {
+                    // Fallback if we don't have a reusable bind function
+                    // We can just trigger a custom event or reload if really needed, but let's try to bind inline
+                    const newInputs = container.querySelectorAll('.editable-hp');
+                    newInputs.forEach(span => {
+                        span.addEventListener('click', function() {
+                            if (this.querySelector('input')) return;
+                            const currentVal = this.innerText;
+                            const input = document.createElement('input');
+                            input.type = 'number';
+                            input.value = currentVal;
+                            input.style.width = '40px';
+                            input.style.fontSize = '12px';
+                            this.innerText = '';
+                            this.appendChild(input);
+                            input.focus();
+
+                            const saveHp = () => {
+                                const newVal = input.value;
+                                if (newVal !== '' && !isNaN(newVal)) {
+                                    this.innerText = newVal;
+                                    socket.emit('update_hp', {
+                                        id: this.dataset.id,
+                                        type: this.dataset.type,
+                                        hp_type: this.dataset.hpType,
+                                        new_val: newVal
+                                    });
+                                } else {
+                                    this.innerText = currentVal;
+                                }
+                            };
+
+                            input.addEventListener('blur', saveHp);
+                            input.addEventListener('keypress', function(e) {
+                                if (e.key === 'Enter') input.blur();
+                            });
+                        });
+                    });
+                    
+                    const newUndoBtns = container.querySelectorAll('.undo-hp-btn');
+                    newUndoBtns.forEach(btn => {
+                        btn.addEventListener('click', function(e) {
+                            e.stopPropagation();
+                            socket.emit('undo_hp', {
+                                id: this.dataset.id,
+                                type: this.dataset.type
+                            });
+                        });
+                    });
+                }
+            }
+        });
+
+        socket.on('token_removed', function(data) {
+            const token = document.querySelector(`.board-token[data-token-id="${data.token_id}"]`);
+            if (token) {
+                token.remove();
+            }
+        });
+
+        // GM Heartbeat
+        setInterval(() => {
+            if (socket.connected) {
+                socket.emit('heartbeat');
+            }
+        }, 30000); // Every 30 seconds
+
+        function kickPlayer(charId) {
+            showConfirm('Are you sure you want to kick this player?', () => {
+                fetch(`/kick_player/${charId}`, { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status !== 'success') showToast(data.message, "error");
+                    else showToast("Player kicked.", "success");
+                });
+            });
+        }
+
+        function promoteSpectator(userId) {
+            fetch(`/promote_spectator/${userId}`, { method: 'POST' })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status !== 'success') showToast(data.message, "error");
+                else showToast("Spectator promoted.", "success");
+            });
+        }
+
+        // Add listener for removing creature instances
+        document.addEventListener('click', function(e) {
+            if (e.target.classList.contains('remove-instance-btn')) {
+                const tokenId = e.target.dataset.tokenId;
+                showConfirm('Are you sure you want to remove this creature instance from the board?', () => {
+                    fetch(`/remove_token/${tokenId}`, { method: 'POST' })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.status === 'success') {
+                            showToast("Creature removed.", "success");
+                            // The token_removed WS event will handle the UI removal for everyone
+                        } else {
+                            showToast(data.message || 'Error removing creature', "error");
+                        }
+                    });
+                });
+            }
+        });
+
+        // Intercept Form Submissions for Add Creature and Set Background
+        document.addEventListener('submit', function(e) {
+            const target = e.target;
+            if (target.action.includes('/place_creature/') || target.action.includes('/set_background/')) {
+                e.preventDefault();
+                fetch(target.action, { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        // success handled by socket events
+                    } else {
+                        showToast(data.message || 'Error', "error");
+                    }
+                })
+                .catch(err => {
+                    console.error("Fetch error:", err);
+                    // Fallback for non-JSON responses
+                    target.submit();
+                });
+            }
+        });
+    </script>
+</body>
+</html>

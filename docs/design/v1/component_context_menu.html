@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Component - Context Menu</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;0,700;0,800;1,800&family=Inter:wght@400;700&family=Space+Grotesk:wght@500;700&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary-container": "#f5d41e",
+                        "surface": "#131313",
+                        "surface-container-highest": "#353535",
+                        "outline": "#989178",
+                        "outline-variant": "#4c4732",
+                        "on-surface": "#e5e2e1",
+                        "error": "#ffb4ab",
+                    },
+                    fontFamily: {
+                        "headline": ["Newsreader"],
+                        "label": ["Space Grotesk"]
+                    },
+                },
+            },
+        }
+    </script>
+    <style>
+        body { background-color: #0e0e0e; color: #e5e2e1; }
+        .brutalist-shadow { box-shadow: 4px 4px 0 0 #000; }
+    </style>
+</head>
+<body class="h-screen flex items-center justify-center relative">
+
+    <!-- Background Mockup -->
+    <div class="absolute inset-0 opacity-20 bg-surface flex items-center justify-center">
+        <span class="font-headline text-4xl text-outline">BATTLE BOARD BACKGROUND</span>
+    </div>
+
+    <!-- Creature Token with Context Menu -->
+    <div class="relative w-64">
+        <!-- Token -->
+        <div class="relative aspect-square border-2 border-outline bg-surface-container-highest mb-2 flex items-center justify-center ring-4 ring-white">
+            <span class="font-label text-outline uppercase tracking-widest text-sm">[PORTRAIT]</span>
+        </div>
+        <div class="bg-surface p-2 border-l-4 border-primary-container">
+            <h3 class="font-headline text-lg font-bold text-on-surface uppercase leading-none mb-2">[CREATURE NAME]</h3>
+        </div>
+
+        <!-- CONTEXT MENU (The actual component) -->
+        <div class="absolute top-1/2 left-1/2 w-48 bg-surface border-2 border-outline brutalist-shadow flex flex-col z-50">
+            <button class="text-left px-4 py-3 font-label text-xs font-bold uppercase text-on-surface hover:bg-surface-container-highest hover:text-primary-container border-b border-outline-variant transition-colors">
+                Bring to Front
+            </button>
+            <button class="text-left px-4 py-3 font-label text-xs font-bold uppercase text-error hover:bg-red-900 hover:text-white transition-colors">
+                Remove
+            </button>
+        </div>
+    </div>
+
+</body>
+</html>

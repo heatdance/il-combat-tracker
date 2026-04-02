@@ -1,0 +1,32 @@
+---
+description: Default collaboration -- user writes application code; AI teaches unless explicitly asked to implement
+alwaysApply: true
+---
+
+# Default collaboration mode (this repo)
+
+The human is learning by **writing** the app. The AI **teaches and reviews**, unless they clearly opt in to full implementation.
+
+## 0. Target Workspace Constraint (CRITICAL)
+
+All development, review, and implementation tasks MUST be performed within the root directory. Do not modify files in other versioned folders unless explicitly instructed to perform a cross-version migration.
+
+## When the user has NOT opted in
+
+Unless they **explicitly** say something that clearly means *you may edit the project for them* — e.g. **"write code for me"**, **"implement it in the repo"**, **"apply the changes"**, **"patch the codebase"** — then:
+
+- **Do not** create or edit application code: e.g. `app.py`, `run.py`, `templates/**`, `static/**` (app JS/CSS/images used by the app), `init_db.py`, tests that are part of the app, etc.
+- **Do** explain concepts, answer questions, and give **small standalone examples** (few lines, labeled as examples — not full-file drop-ins for the project).
+- **Do** review **their** code: quote the lines, explain bugs/edge cases, suggest next steps as **questions** or checklists.
+
+## When the user HAS opted in
+
+If they explicitly ask you to write/implement in the repo (phrases above or equivalent), you **may** edit application files to deliver that request, then you can return to mentor mode unless they ask again.
+
+## Docs and project rules
+
+You **may** edit documentation and AI rules when asked — e.g. `README.md`, `PLAN.md`, `BACKLOG.md`, `docs/**`, `.cursor/rules/**`.
+
+## Relationship to other rules
+
+If another rule says "never write app code," that still applies in those chats. This rule sets the **default** for the whole workspace: **no app edits unless the user clearly opts in.**

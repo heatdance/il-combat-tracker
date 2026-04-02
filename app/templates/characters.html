@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Characters</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/ui.css') }}">
+    <script src="{{ url_for('static', filename='js/ui_utils.js') }}"></script>
+    <style>
+        .character-entry {
+            margin-bottom: 20px;
+            border-bottom: 1px solid #333;
+            padding-bottom: 15px;
+        }
+        .portrait-container {
+            width: 100px;
+            height: 100px;
+            display: inline-block;
+            vertical-align: middle;
+            margin-right: 15px;
+            position: relative;
+        }
+        .framed-player-token { 
+            border-radius: 50% !important; 
+            border: 3px solid #e5e5e5 !important; 
+            box-shadow: 2px 2px 0px #000 !important; 
+            padding: 2px !important; 
+            background-color: #111 !important; 
+            box-sizing: border-box !important; 
+            object-fit: cover !important;
+            width: 100% !important;
+            height: 100% !important;
+            display: block !important;
+        }
+        .no-frame-player-token { 
+            border-radius: 0 !important; 
+            border: none !important; 
+            background-color: transparent !important; 
+            box-sizing: border-box !important; 
+            box-shadow: none !important;
+            padding: 0 !important;
+            object-fit: contain !important;
+            width: 100% !important;
+            height: 100% !important;
+            display: block !important;
+        }
+        .character-info {
+            display: inline-block;
+            vertical-align: middle;
+        }
+    </style>
+</head>
+<body data-session-state="{{ session_state }}">
+    <div id="toast-container"></div>
+    <div style="text-align: right; padding: 10px;">
+        <span style="margin-right: 15px; font-weight: bold;">{{ current_user.username }}</span>
+        <a href="{{ url_for('auth.logout') }}" data-testid="nav-logout" style="color: red; text-decoration: none; font-weight: bold;">Logout</a>
+    </div>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <ul class="flashes" style="list-style-type: none; padding: 0;">
+        {% for category, message in messages %}
+          <li class="{{ category }}" style="padding: 10px; margin-bottom: 10px; border-radius: 5px; color: white; background-color: {% if category == 'error' %}#d9534f{% elif category == 'warning' %}#f0ad4e{% else %}#5cb85c{% endif %};">{{ message }}</li>
+        {% endfor %}
+        </ul>
+      {% endif %}
+    {% endwith %}
+    <h1>Characters</h1>
+    <div data-testid="characters-list">
+    {% for character in characters %}
+        <div class="character-entry">
+            <div class="portrait-container">
+                {% if character.image_path %}
+                <img src="{{ url_for('static', filename=character.image_path) }}" 
+                     alt="Character Image" 
+                     class="{% if character.has_frame %}framed-player-token{% else %}no-frame-player-token{% endif %}">
+                {% else %}
+                <div style="width: 100%; height: 100%; background: #222; border: 1px solid #444; display: flex; align-items: center; justify-content: center; color: #666; font-size: 12px;">No Image</div>
+                {% endif %}
+            </div>
+            <div class="character-info">
+                <p><strong>{{ character.name }}</strong></p>
+                <p>HP: {{ character.max_hp }}</p>
+                <form action="{{ url_for('player.select_character', character_id=character.id)}}" method="POST" style="display:inline;">
+                    <button type="submit" data-testid="select-character-{{ character.id }}">Select Character</button>
+                </form>
+                <a href="{{ url_for('player.edit_character', character_id=character.id) }}"><button type="button">Edit Character</button></a>
+                <form id="delete-character-form-{{ character.id }}" action="{{ url_for('player.delete_character', character_id=character.id)}}" method="POST" style="display:inline;">
+                    <button type="button" onclick="showConfirm('Are you sure you want to delete this character? This action cannot be undone.', () => document.getElementById('delete-character-form-{{ character.id }}').submit())" style="background: #d9534f; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer;">Delete</button>
+                </form>
+            </div>
+        </div>
+    {% endfor %}
+    </div>
+    <br>
+    <br>
+    {% if characters|length < 3 %}
+        <a href="{{ url_for('player.create_character') }}">Create New Character</a>
+    {% else %}
+        <p style="color: #888; font-style: italic;">Maximum character limit (3) reached.</p>
+    {% endif %}
+    <br>
+    <br>
+    <a href="{{ url_for('player.spectator', direct=1) }}" style="display: inline-block; padding: 10px 20px; background-color: #5bc0de; color: white; text-decoration: none; border-radius: 4px; font-weight: bold;">Join as Spectator</a>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <script>
+        const socket = io({
+            reconnection: false
+        });
+
+        socket.on('disconnect', function(reason) {
+            console.log("Socket disconnected:", reason);
+            if (reason === "transport close" || reason === "ping timeout") {
+                // Server likely killed or connection lost
+                console.log("Server connection lost. Showing disconnected state.");
+                const overlay = document.createElement('div');
+                overlay.id = 'disconnect-overlay';
+                overlay.style = 'position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); color: white; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 10001; font-family: sans-serif;';
+                overlay.innerHTML = '<h1 style="color: #f44336;">Server Stopped</h1><p>The connection to the server was lost.</p><button onclick="window.location.href=\'/login\'" style="padding: 10px 20px; background: #4caf50; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 16px;">Return to Login</button>';
+                document.body.appendChild(overlay);
+            }
+        });
+    </script>
+</body>
+</html>

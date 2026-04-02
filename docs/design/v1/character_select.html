@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>[APP TITLE] - Lobby</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&family=Inter:wght@400;700&family=Space+Grotesk:wght@300;700&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "outline": "#989178",
+                        "secondary-container": "#604403",
+                        "tertiary": "#ffedeb",
+                        "on-error-container": "#ffdad6",
+                        "tertiary-fixed": "#ffdad4",
+                        "surface-dim": "#131313",
+                        "on-tertiary-container": "#b12317",
+                        "error-container": "#93000a",
+                        "primary-fixed": "#ffe258",
+                        "surface-container-high": "#2a2a2a",
+                        "on-primary-container": "#6b5b00",
+                        "on-primary": "#393000",
+                        "tertiary-fixed-dim": "#ffb4a8",
+                        "on-secondary": "#412d00",
+                        "on-secondary-container": "#dab36a",
+                        "surface-bright": "#393939",
+                        "inverse-surface": "#e5e2e1",
+                        "on-primary-fixed-variant": "#534600",
+                        "surface-tint": "#e5c500",
+                        "surface-container": "#20201f",
+                        "secondary-fixed": "#ffdea5",
+                        "on-tertiary": "#690000",
+                        "on-tertiary-fixed": "#410000",
+                        "on-surface": "#e5e2e1",
+                        "primary-fixed-dim": "#e5c500",
+                        "surface-container-lowest": "#0e0e0e",
+                        "on-background": "#e5e2e1",
+                        "background": "#131313",
+                        "surface-variant": "#353535",
+                        "inverse-primary": "#6e5e00",
+                        "on-tertiary-fixed-variant": "#920703",
+                        "on-secondary-fixed-variant": "#5d4201",
+                        "surface-container-highest": "#353535",
+                        "surface-container-low": "#1c1b1b",
+                        "on-surface-variant": "#cfc6ac",
+                        "on-primary-fixed": "#211b00",
+                        "inverse-on-surface": "#313030",
+                        "secondary-fixed-dim": "#e9c176",
+                        "primary": "#fff1c1",
+                        "outline-variant": "#4c4732",
+                        "error": "#ffb4ab",
+                        "surface": "#131313",
+                        "on-error": "#690005",
+                        "secondary": "#e9c176",
+                        "tertiary-container": "#ffc8bf",
+                        "primary-container": "#f5d41e",
+                        "on-secondary-fixed": "#261900"
+                    },
+                    fontFamily: {
+                        "headline": ["Newsreader"],
+                        "body": ["Inter"],
+                        "label": ["Space Grotesk"]
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0px"
+                    },
+                },
+            },
+        }
+    </script>
+    <style>
+        .material-symbols-outlined {
+            font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24
+        }
+        body {
+            background-image: radial-gradient(circle at 50% 50%, #1a1a1a 0%, #0e0e0e 100%)
+        }
+        .grain {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 9999; opacity: 0.05;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+    </style>
+</head>
+<body class="bg-surface-container-lowest text-on-surface font-body selection:bg-primary-container selection:text-on-primary overflow-x-auto min-w-[1024px]">
+    <div class="grain"></div>
+
+    <!-- Top Bar -->
+    <header class="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-6 h-16 bg-[#f5d41e] border-b-4 border-[#131313] shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
+        <div class="flex items-center gap-4">
+            <span class="font-['Newsreader'] uppercase tracking-tighter font-black text-2xl text-[#131313]">
+                [APP TITLE]
+            </span>
+        </div>
+        <div class="flex items-center gap-6">
+            <span class="font-label uppercase font-bold text-sm text-[#131313]">
+                [USERNAME]
+            </span>
+            <button class="font-label uppercase font-bold text-sm text-error hover:text-error-container transition-colors">
+                LOGOUT
+            </button>
+        </div>
+    </header>
+
+    <main class="min-h-screen pt-24 pb-32 px-8 flex flex-col justify-center max-w-7xl mx-auto">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-12 items-stretch">
+            
+            <!-- SLOT 1: ACTIVE CHARACTER -->
+            <div class="group relative flex flex-col h-full min-h-[500px] border-4 border-primary-container bg-surface p-1 transition-transform active:scale-[0.98] shadow-[8px_8px_0px_0px_rgba(245,212,30,0.3)]">
+                <div class="h-64 w-full border-b-4 border-primary-container bg-surface-container-highest flex items-center justify-center shrink-0">
+                    <span class="font-label text-outline uppercase tracking-widest text-sm">[PORTRAIT]</span>
+                </div>
+                <div class="p-6 flex flex-col gap-4 flex-1">
+                    <h2 class="font-headline text-3xl font-black italic uppercase tracking-tighter leading-none text-primary-container">
+                        [CHARACTER NAME]
+                    </h2>
+                    <div class="flex flex-col gap-2 mt-auto">
+                        <label class="font-label text-[10px] uppercase tracking-[0.2em] text-outline">HP</label>
+                        <div class="flex items-end gap-3 border-b-4 border-primary-container pb-2 group-focus-within:bg-surface-container-highest transition-colors">
+                            <input class="bg-transparent border-none p-0 m-0 font-headline text-6xl font-black text-on-surface focus:ring-0 w-full" type="number" value="42"/>
+                            <button class="mb-2 p-1 bg-primary-container text-on-primary hover:bg-on-primary hover:text-primary-container transition-colors" title="Undo HP Change">
+                                <span class="material-symbols-outlined text-sm">undo</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SLOT 2: DEAD/KNOCKED CHARACTER -->
+            <div class="relative flex flex-col h-full min-h-[500px] border-4 border-outline bg-surface-container-lowest p-1 opacity-80 grayscale">
+                <div class="relative h-64 w-full border-b-4 border-outline bg-surface-container-highest flex items-center justify-center shrink-0">
+                    <span class="font-label text-outline uppercase tracking-widest text-sm">[PORTRAIT]</span>
+                    <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                        <div class="border-4 border-on-tertiary-container text-on-tertiary-container font-headline text-5xl font-black uppercase -rotate-12 px-4 py-1 mix-blend-difference bg-surface/50">
+                            DEAD
+                        </div>
+                    </div>
+                    <div class="absolute top-2 right-2 text-on-tertiary-container">
+                        <span class="material-symbols-outlined text-4xl" style="font-variation-settings: 'FILL' 1;">skull</span>
+                    </div>
+                </div>
+                <div class="p-6 flex flex-col gap-4 flex-1">
+                    <h2 class="font-headline text-3xl font-black uppercase tracking-tighter leading-none text-outline">
+                        [CHARACTER NAME]
+                    </h2>
+                    <div class="flex flex-col gap-2 mt-auto">
+                        <label class="font-label text-[10px] uppercase tracking-[0.2em] text-outline/50">HP</label>
+                        <div class="flex items-end gap-3 border-b-4 border-outline pb-2">
+                            <input class="bg-transparent border-none p-0 m-0 font-headline text-6xl font-black text-outline/40 focus:ring-0 w-full" type="number" value="0" disabled/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SLOT 3: EMPTY (CREATE CHARACTER) -->
+            <button class="group relative flex flex-col h-full min-h-[500px] border-4 border-dashed border-outline-variant bg-transparent p-1 hover:border-primary-container transition-colors cursor-pointer">
+                <div class="flex-1 flex flex-col items-center justify-center gap-6 group-hover:bg-surface-container-low transition-colors">
+                    <div class="w-20 h-20 border-4 border-outline-variant flex items-center justify-center group-hover:border-primary-container group-hover:scale-110 transition-all">
+                        <span class="material-symbols-outlined text-5xl text-outline-variant group-hover:text-primary-container">add</span>
+                    </div>
+                    <span class="font-headline text-xl font-black uppercase tracking-widest text-outline-variant group-hover:text-primary-container">CREATE CHARACTER</span>
+                </div>
+            </button>
+
+        </div>
+
+        <!-- Spectator Fallback Action -->
+        <div class="mt-12 flex justify-center">
+            <button class="border border-outline text-outline hover:border-primary-container hover:text-primary-container font-label font-bold tracking-widest uppercase px-8 py-3 transition-colors flex items-center gap-2">
+                <span class="material-symbols-outlined text-sm">visibility</span>
+                SPECTATE BATTLE INSTEAD
+            </button>
+        </div>
+
+    </main>
+
+    <!-- Footer Component -->
+    <footer class="fixed bottom-0 left-0 w-full h-16 bg-surface-container-lowest border-t-2 border-outline/20 flex items-center justify-between px-8 z-50">
+        <div class="flex items-center gap-4">
+            <span class="w-2 h-2 bg-primary-container animate-pulse"></span>
+            <span class="font-label text-xs font-bold text-outline tracking-widest">3 SLOTS AVAILABLE</span>
+        </div>
+        <div class="flex items-center gap-6">
+            <div class="font-headline font-black text-2xl text-on-surface italic tracking-tight opacity-80">
+                WAITING FOR GM...
+            </div>
+        </div>
+    </footer>
+</body>
+</html>
