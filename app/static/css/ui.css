@@ -149,7 +149,7 @@
 
 /* ── Editable HP inline inputs (GM dashboard) ────────────────────────────── */
 
-/* Remove webkit number spinners so the input stays compact */
+/* Remove webkit number spinners; yellow text on dark background */
 .editable-hp input::-webkit-outer-spin-button,
 .editable-hp input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-.editable-hp input[type=number] { -moz-appearance: textfield; }
+.editable-hp input[type=number] { -moz-appearance: textfield; color: #f5d41e; background: #131313; }
