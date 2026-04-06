@@ -12,7 +12,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Check if the curtain is dropped (we can look at the button text)
     const isCurtainDropped = () => {
         const btn = document.getElementById('toggle-curtain-btn');
-        return btn && btn.innerText.includes('Raise');
+        return btn && btn.innerText.toUpperCase().includes('RAISE');
     };
 
     // --- BACKGROUND DRAG & RESIZE ---
@@ -232,7 +232,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     .then(res => res.json())
                     .then(data => {
                         if (data.status === "success") {
-                            hpBtn.style.background = data.hp_visible ? '#4caf50' : '#f44336';
+                            hpBtn.style.background = data.hp_visible ? '#f5d41e' : '#93000a';
+                            hpBtn.style.color = data.hp_visible ? '#131313' : 'white';
                         }
                     });
             });
@@ -252,7 +253,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     .then(res => res.json())
                     .then(data => {
                         if (data.status === "success") {
-                            nameBtn.style.background = data.name_visible ? '#4caf50' : '#f44336';
+                            nameBtn.style.background = data.name_visible ? '#f5d41e' : '#93000a';
+                            nameBtn.style.color = data.name_visible ? '#131313' : 'white';
                         }
                     });
             });

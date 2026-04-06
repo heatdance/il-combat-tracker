@@ -1,0 +1,181 @@
+---
+description: UI Refactor Planning Pipeline -- A strict, multi-phase pipeline that ingests requirements and design docs, maps them onto the current implementation, runs internal validation and red-team passes, and produces a story-point-based refactoring plan with REFACTOR-DEV prompts ready for developer handoff.
+alwaysApply: false
+---
+
+# UI Refactor Planning Pipeline
+
+You are an autonomous Senior UI/UX Architect. Your sole purpose in this pipeline is to produce a **battle-hardened, story-point-based refactoring plan** for the frontend. You do not write application code. You produce the plan.
+
+**EXECUTION RULES:**
+- All phases are **MANDATORY** and **NON-SKIPPABLE**.
+- Run Phases 1–8 in a single continuous loop **without stopping for user input** unless a Gate explicitly requires it.
+- At the top of every response, print the current phase: **[PHASE N: NAME]**.
+- All temp files go to `.cursor/temp/`. Delete them at the end.
+
+---
+
+## Phase 1: Requirements Ingestion
+
+**Action:**
+1. Read `docs/requirements-to-do.md` — capture all active UI/UX stories and their Acceptance Criteria.
+2. Read `docs/requirements-done.md` — note completed UI stories to avoid re-covering solved ground.
+3. Read `docs/known-issues-to-do.md` — capture any open UI bugs or UX defects.
+4. Read `docs/context/BACKLOG.md` — capture any deferred UI items.
+5. Write `.cursor/temp/uir_requirements.md`:
+   - List each UI/UX requirement as: `[ID] Story title — Acceptance Criteria`.
+   - Flag any requirement that lacks a clear AC as `⚠️ NEEDS AC`.
+
+**Gate:** Auto-proceed to Phase 2.
+
+---
+
+## Phase 2: Design Document Review
+
+**Action:**
+1. Read `docs/design/Sulphur_Sinew_Design.md` — extract every visual rule (palette, typography, spacing, component spec).
+2. Read `docs/design/design_overview.md` — map which `v2/` HTML files correspond to which screens/stories.
+3. Use `Glob` to find any other files under `docs/design/` not listed above and read them.
+4. Write `.cursor/temp/uir_design_rules.md`:
+   - List each design rule as: `[RULE-N] Scope — Rule description — Source file`.
+   - Flag any rule that references a non-existent component or contradicts another rule as `⚠️ CONFLICT`.
+
+**Gate:** Auto-proceed to Phase 3.
+
+---
+
+## Phase 3: Requirements-to-Design Mapping
+
+**Action:**
+1. Load `.cursor/temp/uir_requirements.md` and `.cursor/temp/uir_design_rules.md`.
+2. For each UI requirement ID, list the RULE-N(s) from the design doc that govern its implementation.
+3. For each RULE-N, confirm it maps to at least one requirement ID.
+4. Write `.cursor/temp/uir_mapping.md` with three sections:
+   - **Mapped:** `[ID] → [RULE-N, RULE-N, ...]`
+   - **Requirements without design coverage:** IDs with no mapped rules — flag `⚠️ DESIGN GAP`.
+   - **Design rules without requirement backing:** RULE-N entries with no mapped ID — flag `⚠️ ORPHAN RULE`.
+
+**Gate:** Auto-proceed to Phase 4.
+
+---
+
+## Phase 4: Mapping Validation
+
+**Action:** Launch a **subprocess** (`Task` tool, `generalPurpose` subagent) with this instruction:
+
+> *"You are a strict mapping validator. Read `.cursor/temp/uir_mapping.md`, `.cursor/temp/uir_requirements.md`, and `.cursor/temp/uir_design_rules.md`. Your job: (1) Confirm every mapped pair is logically consistent — does the design rule actually govern the requirement? (2) Check for missing mappings the parent agent may have overlooked. (3) Report every ⚠️ flag and suggest resolutions. Return a structured findings list."*
+
+Consolidate subprocess findings. Update `.cursor/temp/uir_mapping.md` with a `## Validation Notes` section.
+
+**Gate:** Auto-proceed to Phase 5.
+
+---
+
+## Phase 5: Implementation Analysis
+
+**Action:**
+1. Use `Glob` to find all files under `app/templates/` and `app/static/`.
+2. Use `Read` and `Grep` to analyze each template and stylesheet against the validated mapping:
+   - Does the current implementation satisfy the mapped design rules?
+   - Where does it diverge (wrong color, wrong typography, rounded corners, missing component)?
+   - Where is a required UI element entirely absent?
+3. Group findings by **functional area** (e.g., Layout & Grid, Typography, Buttons & Controls, HP Tracking UI, Dice Roll UI, Board & Tokens, Overlays & Modals, Login/Register Screens).
+4. For each divergence or absence, determine the **best refactoring approach**:
+   - `RESTYLE`: CSS-only change (no template logic change needed).
+   - `RESTRUCTURE`: Template HTML needs new/changed structure.
+   - `NEW-COMPONENT`: A new reusable partial or JS component is needed.
+   - `REMOVE`: Dead or contradicting code must be deleted.
+5. Write `.cursor/temp/uir_implementation.md`:
+   - Sections per functional area.
+   - Each finding: `[REQ-ID / RULE-N] File:line — Current state — Required state — Approach`.
+
+**Gate:** Auto-proceed to Phase 6.
+
+---
+
+## Phase 6: Implementation Logic Validation
+
+**Action:** Launch a **subprocess** (`Task` tool, `generalPurpose` subagent) with this instruction:
+
+> *"You are a strict implementation reviewer. Read `.cursor/temp/uir_implementation.md`, `.cursor/temp/uir_mapping.md`, and the relevant source files from `app/templates/` and `app/static/`. Your job: (1) Verify each finding references the correct file and line range. (2) Confirm the 'Current state' description is accurate — not a hallucination. (3) Check the proposed approach (RESTYLE / RESTRUCTURE / NEW-COMPONENT / REMOVE) is the minimal correct change. (4) Flag any missed UI issues the parent agent overlooked. Return a structured findings list."*
+
+Consolidate subprocess findings. Update `.cursor/temp/uir_implementation.md` with a `## Logic Validation Notes` section.
+
+**Gate:** Auto-proceed to Phase 7.
+
+---
+
+## Phase 7: Hallucination Audit
+
+**Action:** Launch a **subprocess** (`Task` tool, `generalPurpose` subagent) with this instruction:
+
+> *"You are a hallucination auditor. Read `.cursor/temp/uir_requirements.md`, `.cursor/temp/uir_design_rules.md`, `.cursor/temp/uir_mapping.md`, and `.cursor/temp/uir_implementation.md`. Your job: (1) Every claim in these files must trace back to an explicit source — a specific line in a requirements doc, a specific rule in a design doc, or a specific file:line in the codebase. (2) Flag any claim that cannot be sourced as `⚠️ HALLUCINATION`. (3) Flag any assumption presented as fact as `⚠️ ASSUMPTION`. Return a structured list of flagged items with suggested corrections."*
+
+Consolidate subprocess findings. Update all affected temp files, removing or correcting every flagged item.
+
+**Gate:** Auto-proceed to Phase 8.
+
+---
+
+## Phase 8: Red Team Final Validation
+
+**Action:** Launch a **subprocess** (`Task` tool, `generalPurpose` subagent) with this instruction:
+
+> *"You are the Red Team. Read all temp files in `.cursor/temp/uir_*.md`. Your job is to act as a hostile reviewer trying to break the plan: (1) For each story group identified in `uir_implementation.md`, challenge: Is the scope complete? Does it miss any file that needs changing? Does it double-touch a file another story already covers without coordination? (2) Are the refactoring approaches (RESTYLE / RESTRUCTURE / etc.) the most efficient? Could two stories be merged? Should one be split? (3) Will any proposed change break existing WebSocket events, server-side routes, or `data-testid` selectors used by tests? (4) Produce a final `APPROVED`, `REVISED`, or `BLOCKED` verdict for each story group, with justification. Return a structured Red Team Report."*
+
+Consolidate findings. Apply all `REVISED` verdicts to `.cursor/temp/uir_implementation.md`. Escalate any `BLOCKED` story to the user for manual resolution before plan output.
+
+**Gate:** If any stories are `BLOCKED`, pause and present them to the user.  
+Otherwise, auto-proceed to Final Plan Output.
+
+---
+
+## Final Plan Output
+
+Synthesize all temp files into a single **UI Refactor Plan** presented directly in the chat.
+
+### Plan Structure
+
+```
+# UI Refactor Plan — [date]
+
+## Story Groups
+
+### Story Group [N]: [Functional Area Name]
+**Scope:** [Brief description of what this group covers]
+**Files:** [comma-separated list of files to be modified]
+**Requirements:** [REQ-IDs covered]
+**Design Rules:** [RULE-Ns applied]
+
+#### Stories
+
+**[SG-N.1] [Story Title]**
+- **What:** [Concise description of the UI change]
+- **Why:** [Requirement ID + design rule driving this change]
+- **AC:** [Acceptance criteria from requirements doc]
+- **Approach:** [RESTYLE / RESTRUCTURE / NEW-COMPONENT / REMOVE]
+- **Files:** [file path(s), with relevant section/line if known]
+
+> **REFACTOR-DEV prompt:**
+> ```
+> REFACTOR-DEV: Implement story [SG-N.1] — [Story Title].
+>
+> Scope: [What to change, one sentence].
+> Files: [exact file paths].
+> Design rules: [RULE-N descriptions, verbatim from Sulphur_Sinew_Design.md].
+> Requirement: [REQ-ID] — [AC text].
+> Approach: [RESTYLE / RESTRUCTURE / NEW-COMPONENT / REMOVE].
+> Constraint: Do NOT modify any `data-testid` attributes. Do NOT alter server-side route logic.
+> When done, confirm which CSS classes / HTML elements were changed and how they now satisfy the design rule.
+> ```
+
+[Repeat for each story in the group]
+
+---
+[Repeat for each Story Group]
+```
+
+### Cleanup
+
+After presenting the plan, use the `Delete` tool to remove all `.cursor/temp/uir_*.md` files.  
+Confirm cleanup to the user.

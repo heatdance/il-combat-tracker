@@ -15,8 +15,8 @@ SG-1 ✅ (foundation, must be first — DONE)
 SG-2 ✅  SG-3 ✅  SG-4 ✅     (auth screens — DONE)
 SG-5 ✅ → SG-6 ✅              (character/lobby — DONE)
 SG-7 ✅ (13 stories)           (dashboard — ALL DONE, moved to requirements-done.md)
-SG-8-PRE [ ] (5 parallel investigations)    (battle prep)
-SG-8a [ ] → SG-8b [ ] → SG-8c [ ] → SG-8d [ ] → SG-8e [ ] → SG-8f [ ]  (battle restructure — BLOCKED until SG-8-PRE)
+SG-8-PRE ✅ (5 parallel investigations complete — see requirements-done.md §8)
+SG-8a [ ] → SG-8b [ ] → SG-8c [ ] → SG-8d [ ] → SG-8e [ ] → SG-8f [ ]  (battle restructure)
 SG-9.1 [ ]  SG-9.2 [ ]  SG-9.3 [ ]  (foundation-only, parallel)
 ```
 

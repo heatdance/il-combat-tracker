@@ -1,17 +1,101 @@
 <!DOCTYPE html>
-<html>
+<html class="dark" lang="en">
 <head>
-    <title>Awaiting Approval</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Combat Tracker - Awaiting Approval</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&family=Inter:wght@400;700&family=Space+Grotesk:wght@300;700&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "outline": "#989178",
+                        "outline-variant": "#4c4732",
+                        "surface-dim": "#131313",
+                        "error-container": "#93000a",
+                        "primary-fixed": "#ffe258",
+                        "surface-container-high": "#2a2a2a",
+                        "on-primary": "#393000",
+                        "on-secondary": "#412d00",
+                        "surface-bright": "#393939",
+                        "surface-container": "#20201f",
+                        "on-surface": "#e5e2e1",
+                        "surface-container-lowest": "#0e0e0e",
+                        "on-background": "#e5e2e1",
+                        "background": "#131313",
+                        "surface-variant": "#353535",
+                        "surface-container-highest": "#353535",
+                        "on-surface-variant": "#cfc6ac",
+                        "primary": "#fff1c1",
+                        "error": "#ffb4ab",
+                        "surface": "#131313",
+                        "on-error": "#690005",
+                        "secondary": "#e9c176",
+                        "primary-container": "#f5d41e",
+                        "on-tertiary-container": "#b12317",
+                    },
+                    fontFamily: {
+                        "headline": ["Newsreader"],
+                        "body": ["Inter"],
+                        "label": ["Space Grotesk"]
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0px"
+                    },
+                },
+            },
+        }
+    </script>
+    <style>
+        .material-symbols-outlined {
+            font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24
+        }
+        body {
+            background-image: radial-gradient(circle at 50% 50%, #1a1a1a 0%, #0e0e0e 100%)
+        }
+        .grain {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 9999; opacity: 0.05;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+        .brutalist-shadow {
+            box-shadow: 8px 8px 0 0 #353535;
+        }
+    </style>
 </head>
-<body data-testid="awaiting-approval-page" data-session-state="{{ session_state }}">
-    <h1>Wait for approval</h1>
-    <p>Your account is currently pending GM approval. Please wait on this page.</p>
-    
-    <form action="{{ url_for('auth.logout') }}" method="GET">
-        <button type="submit">Return to Login</button>
-    </form>
+<body class="bg-surface-container-lowest text-on-surface font-body selection:bg-primary-container selection:text-on-primary min-w-[1024px] overflow-x-auto min-h-screen flex items-center justify-center" data-testid="awaiting-approval-page" data-session-state="{{ session_state }}">
+    <div class="grain"></div>
 
+    <main class="w-full max-w-lg p-8 relative z-10 text-center">
+
+        <div class="bg-surface border-4 border-outline-variant p-12 brutalist-shadow flex flex-col items-center">
+
+            <span class="material-symbols-outlined text-outline-variant text-6xl mb-6">hourglass_empty</span>
+
+            <h1 class="font-headline text-4xl font-black italic uppercase tracking-tighter text-on-surface mb-4">
+                AWAITING APPROVAL
+            </h1>
+
+            <p class="font-label text-outline uppercase tracking-widest text-sm mb-8 leading-relaxed">
+                Your compact has been submitted.<br>
+                You may not enter the void until the GM grants you access.
+            </p>
+
+            <form action="{{ url_for('auth.logout') }}" method="GET">
+                <button type="submit" class="border-2 border-outline-variant text-outline font-label font-bold uppercase tracking-widest px-8 py-3 hover:bg-surface-container-highest hover:text-white transition-colors">
+                    RETURN TO LOGIN
+                </button>
+            </form>
+
+        </div>
+
+    </main>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
     <script>
         const socket = io();
         const userId = "{{ user_id }}";
@@ -23,7 +107,6 @@
 
         socket.on('account_approved', function(data) {
             console.log("Account approved event received!");
-            // Redirect to the same page to trigger server-side login logic
             window.location.href = "{{ url_for('auth.awaiting_approval') }}";
         });
     </script>

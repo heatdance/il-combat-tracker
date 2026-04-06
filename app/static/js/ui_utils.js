@@ -1,5 +1,5 @@
 /**
- * UI Utilities for non-blocking feedback (toasts and modals)
+ * UI Utilities for non-blocking feedback (toasts, modals, disconnect overlay)
  */
 
 function showToast(message, type = "info") {
@@ -51,4 +51,12 @@ function showConfirm(message, onConfirm) {
         overlay.remove();
         onConfirm();
     };
+}
+
+function showDisconnectOverlay() {
+    const overlay = document.createElement('div');
+    overlay.id = 'disconnect-overlay';
+    overlay.style = 'position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); color: #ffb4ab; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 10001; font-family: sans-serif;';
+    overlay.innerHTML = '<h1 style="color: #ffb4ab;">Server Stopped</h1><p style="color: #e5e2e1;">The connection to the server was lost.</p><button onclick="window.location.href=\'/login\'" style="padding: 10px 20px; background: #f5d41e; color: #131313; border: none; border-radius: 0px; cursor: pointer; font-size: 16px; font-weight: bold;">Return to Login</button>';
+    document.body.appendChild(overlay);
 }

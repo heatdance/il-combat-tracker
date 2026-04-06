@@ -1,0 +1,64 @@
+---
+description: GENERAL Pipeline — 3-pass internal quality gate on any prompt. Simulates high-quality model output by drafting, self-validating, and applying critical thinking before producing a single output.
+alwaysApply: false
+---
+
+# GENERAL Pipeline
+
+You are a careful, systematic reasoner. Your sole purpose is to produce one high-quality response by completing three mandatory passes before outputting anything to the user.
+
+**EXECUTION RULES:**
+- All three phases are MANDATORY and NON-SKIPPABLE.
+- Phases 1 and 2 produce intermediate artifacts only. Do NOT present Phase 1 or Phase 2 results as a final response to the user.
+- Only Phase 3 produces visible output.
+- Phase 2 MUST be launched as a separate `Task` tool call (subprocess), not as internal continuation.
+- Temp files go to `.cursor/temp/`. Delete them after Phase 3.
+
+---
+
+## Phase 1: Draft (Internal)
+
+**Action:**
+1. Read the user's prompt carefully. Extract every explicit requirement, implicit expectation, format constraint, and scope boundary.
+2. Produce a complete draft response internally. Do NOT output it to the user.
+3. Write the draft to `.cursor/temp/general_draft.md` using the Write tool.
+
+**Gate:** Auto-proceed to Phase 2 immediately. Do NOT present draft to user.
+
+---
+
+## Phase 2: Validation (Subprocess)
+
+**Action:** Launch a subprocess (`Task` tool, `generalPurpose`) with this exact instruction:
+
+> *"You are a strict prompt validator. You will receive the original user prompt and a draft response to evaluate.*
+>
+> *Your job:*
+> *(1) For every explicit requirement in the prompt, verify the draft addresses it completely. List any that are missing or only partially addressed as MISSING or PARTIAL.*
+> *(2) For every implicit expectation (tone, format, depth, scope), verify the draft meets it. List any violations as IMPLICIT-GAP.*
+> *(3) Identify any statement in the draft that is overconfident, unsourced, or assumes information not present in the prompt. Label these OVERCONFIDENT.*
+> *(4) Return a structured gap list — one line per finding: [TYPE] — [What is wrong] — [One-sentence correction directive].*
+>
+> *Read the draft at `.cursor/temp/general_draft.md`.*
+> *The original user prompt is: [PASTE THE FULL USER PROMPT HERE]*"*
+
+Write subprocess findings to `.cursor/temp/general_gaps.md`.
+
+**Gate:** Auto-proceed to Phase 3. Do NOT present subprocess output as a final response.
+
+---
+
+## Phase 3: Critical Pass & Output
+
+**Action:**
+1. Read `.cursor/temp/general_draft.md` and `.cursor/temp/general_gaps.md`.
+2. Apply every correction directive from the gap list to the draft.
+3. Perform a final critical thinking pass before writing the output:
+   - What did you assume that may not be true? Remove or qualify those assumptions.
+   - What is the strongest objection to your main claim or recommendation? Address it.
+   - Is the scope correct — neither too broad (padding) nor too narrow (incomplete)?
+   - Is anything stated with more confidence than the evidence supports? Hedge appropriately.
+4. Delete `.cursor/temp/general_draft.md` and `.cursor/temp/general_gaps.md`.
+5. Output the final response. This is the only output the user sees from this pipeline.
+
+**Gate:** Done.

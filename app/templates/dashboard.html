@@ -1,63 +1,112 @@
 <!DOCTYPE html>
-<html>
+<html class="dark" lang="en">
 <head>
-    <title>Dashboard</title>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Combat Tracker - GM Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&family=Inter:wght@400;700;900&family=Space+Grotesk:wght@300;700&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/ui.css') }}">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
     <script src="{{ url_for('static', filename='js/ui_utils.js') }}"></script>
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "surface-variant": "#353535",
+                        "inverse-surface": "#e5e2e1",
+                        "on-secondary-container": "#dab36a",
+                        "secondary-fixed-dim": "#e9c176",
+                        "surface-dim": "#131313",
+                        "surface-container-high": "#2a2a2a",
+                        "outline": "#989178",
+                        "outline-variant": "#4c4732",
+                        "on-tertiary-fixed-variant": "#920703",
+                        "tertiary-fixed": "#ffdad4",
+                        "on-primary-fixed": "#211b00",
+                        "inverse-primary": "#6e5e00",
+                        "surface-tint": "#e5c500",
+                        "on-secondary-fixed": "#261900",
+                        "on-secondary-fixed-variant": "#5d4201",
+                        "inverse-on-surface": "#313030",
+                        "surface-bright": "#393939",
+                        "surface-container-low": "#1c1b1b",
+                        "secondary": "#e9c176",
+                        "surface": "#131313",
+                        "surface-container-highest": "#353535",
+                        "primary": "#fff1c1",
+                        "secondary-container": "#604403",
+                        "error": "#ffb4ab",
+                        "surface-container": "#20201f",
+                        "secondary-fixed": "#ffdea5",
+                        "tertiary-fixed-dim": "#ffb4a8",
+                        "tertiary-container": "#ffc8bf",
+                        "on-tertiary-fixed": "#410000",
+                        "on-surface": "#e5e2e1",
+                        "on-primary-container": "#6b5b00",
+                        "on-primary": "#393000",
+                        "primary-container": "#f5d41e",
+                        "on-background": "#e5e2e1",
+                        "primary-fixed-dim": "#e5c500",
+                        "on-primary-fixed-variant": "#534600",
+                        "on-tertiary-container": "#b12317",
+                        "error-container": "#93000a",
+                        "background": "#131313",
+                        "primary-fixed": "#ffe258",
+                        "on-surface-variant": "#cfc6ac",
+                        "on-error": "#690005",
+                        "surface-container-lowest": "#0e0e0e",
+                        "tertiary": "#ffedeb",
+                        "on-tertiary": "#690000",
+                        "on-error-container": "#ffdad6",
+                        "on-secondary": "#412d00"
+                    },
+                    fontFamily: {
+                        "headline": ["Newsreader"],
+                        "body": ["Inter"],
+                        "label": ["Space Grotesk"]
+                    },
+                    borderRadius: {"DEFAULT": "0px"},
+                },
+            },
+        }
+    </script>
     <style>
-        .cropper-container { max-width: 500px; margin-top: 10px; }
+        body {
+            background-color: #131313;
+            color: #e5e2e1;
+            overflow: hidden;
+        }
+        .grain-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 9999; opacity: 0.05;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .material-symbols-outlined {
+            font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+        }
+        /* Cropper widget - page-specific */
+        .cropper-container { max-width: 100%; margin-top: 10px; }
         #image-to-crop { max-width: 100%; display: block; }
         .preview-container { margin-top: 10px; }
         .token-preview {
-            width: 100px; height: 100px;
+            width: 80px; height: 80px;
             overflow: hidden;
             border: none;
             background: transparent;
         }
-        .token-preview.framed { 
-            border: 3px solid #e5e5e5;
+        .token-preview.framed {
+            border: 3px solid #f5d41e;
             background: #111;
             box-shadow: 2px 2px 0px #000;
         }
         .token-preview img { width: 100%; height: 100%; object-fit: cover; }
-        .board-token {
-            /* This ensures the image scales to fit the box you draw */
-            box-sizing: border-box;
-        }
-        .board-token img {
-            width: 100%;
-            height: 100%;
-            object-fit: contain;
-        }
-        .framed-token {
-            background-color: #111;
-            border: 3px solid #e5e5e5; /* Off-white/bone color */
-            box-shadow: 4px 4px 0px #000; /* Harsh drop shadow */
-            padding: 4px;
-        }
-        /* HP Status Overlays */
-        .status-overlay {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 24px;
-            font-weight: bold;
-            color: white;
-            text-shadow: 2px 2px 4px #000;
-            pointer-events: none; /* Let clicks pass through to the image */
-            z-index: 15;
-            background: rgba(0,0,0,0.5);
-        }
-        .status-knocked { color: #ffeb3b; }
-        .status-dead { color: #f44336; background: rgba(100,0,0,0.6); }
+        /* Board token resize handle */
         .resize-handle {
             position: absolute;
             right: 0;
@@ -65,327 +114,525 @@
             width: 15px;
             height: 15px;
             background-color: rgba(255, 255, 255, 0.5);
-            cursor: nwse-resize; /* Shows the diagonal resize arrow */
+            cursor: nwse-resize;
             z-index: 10;
         }
-        
-        /* HP Status Overlays */
-        .status-overlay {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 24px;
-            font-weight: bold;
-            color: white;
-            text-shadow: 2px 2px 4px #000;
-            pointer-events: none; /* Let clicks pass through to the image */
-            z-index: 15;
-            background: rgba(0,0,0,0.5);
-        }
-        .status-knocked { color: #ffeb3b; }
-        .status-dead { color: #f44336; background: rgba(100,0,0,0.6); }
-        .grayscale { filter: grayscale(100%); }
-        .framed-player-token { 
-            border-radius: 50% !important; 
-            border: 3px solid #e5e5e5 !important; 
-            box-shadow: 2px 2px 0px #000 !important; 
-            padding: 2px !important; 
-            background-color: #111 !important; 
-            box-sizing: border-box !important; 
-            object-fit: cover !important;
-        }
-        .no-frame-player-token { 
-            border-radius: 0 !important; 
-            border: none !important; 
-            background-color: transparent !important; 
-            box-sizing: border-box !important; 
-            box-shadow: none !important;
-            padding: 0 !important;
-            object-fit: contain !important;
+        /* Framed token (creature board variant) */
+        .framed-token {
+            background-color: #111;
+            border: 3px solid #f5d41e;
+            box-shadow: 4px 4px 0px #000;
+            padding: 4px;
         }
     </style>
 </head>
-<body data-session-state="{{ session_state }}">
-    <div style="text-align: right; padding: 10px;">
-        <a href="{{ url_for('auth.logout') }}" data-testid="nav-logout" style="color: red; text-decoration: none; font-weight: bold;">Logout</a>
-    </div>
+<body class="font-body h-screen flex flex-col overflow-x-auto min-w-[1280px]" data-session-state="{{ session_state }}">
+    <div class="grain-overlay"></div>
     <div id="toast-container"></div>
 
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% if messages %}
-        <ul class="flashes" style="list-style-type: none; padding: 0;">
         {% for category, message in messages %}
-          <li class="{{ category }}" style="padding: 10px; margin-bottom: 10px; border-radius: 5px; color: white; background-color: {% if category == 'error' %}#d9534f{% else %}#5cb85c{% endif %};">{{ message }}</li>
+          <div style="position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:10000;" class="bg-error-container border-l-4 border-error text-error px-6 py-3 font-label text-xs font-bold uppercase tracking-widest">{{ message }}</div>
         {% endfor %}
-        </ul>
       {% endif %}
     {% endwith %}
 
-{% if active_session %}
-<button type="button" id="toggle-curtain-btn" data-testid="toggle-curtain-btn" style="margin-bottom: 10px;">
-    {% if active_session.curtain_dropped %}Raise Curtain{% else %}Drop Curtain{% endif %}
-</button>
-{% endif %}
-<br><br>
-{% if active_session %}
-<button type="button" id="start-battle-btn" data-testid="btn-start-battle" style="margin-bottom: 10px;" {% if active_session.state != 'waiting' or placed_creatures|length == 0 %}disabled{% endif %}>
-    Start Battle
-</button>
-    <div id="combat-tracker-panel" style="margin-top: 20px; padding: 15px; background: #eee; border: 2px solid #333; display: inline-block; vertical-align: top; {% if active_session.state != 'battle' %}opacity: 0.5; pointer-events: none;{% endif %}">
-        <h3>Combat Tracker</h3>
-        <p>Round: <strong id="gm-round-number">{{ active_session.current_round if active_session.current_round is not none else 'None' }}</strong></p>
-        <p>Current Turn: <strong id="gm-side-name" style="color: {% if active_session.current_side == 'party' %}green{% elif active_session.current_side == 'enemies' %}red{% else %}grey{% endif %};">
-            {{ active_session.current_side if active_session.current_side is not none else 'None' }}
-        </strong></p>
-        <button id="end-turn-btn" data-testid="btn-end-turn" style="padding: 10px; background: #333; color: white; cursor: pointer;" {% if active_session.state != 'battle' or active_session.current_side is none %}disabled{% endif %}>End Turn</button>
-        <button id="reset-hp-btn" data-testid="btn-reset-hp" style="padding: 10px; background: #ff9800; color: white; cursor: pointer; margin-left: 10px;">Reset HP</button>
-        <button id="finish-fight-btn" data-testid="btn-finish-fight" style="padding: 10px; background: #d32f2f; color: white; cursor: pointer; margin-left: 10px;" {% if active_session.state != 'battle' %}disabled{% endif %}>Finish Fight</button>
-    </div>
-
-    <!-- GM Dice Roller -->
-    <div style="margin-top: 20px; margin-left: 20px; padding: 15px; background: #eee; border: 2px solid #333; display: inline-block; vertical-align: top;">
-        <h3>GM Dice Roller</h3>
-        <input type="text" id="gm-dice-formula" value="1d20" style="padding: 5px; width: 60px;">
-        <label style="margin-left: 10px; font-size: 0.9em;">
-            <input type="checkbox" id="gm-private-roll"> Private Roll
-        </label>
-        <button id="gm-roll-btn" style="padding: 5px 10px; margin-left: 10px;">Roll</button>
-        <div id="gm-throw-tracker" style="margin-top: 10px; height: 100px; width: 250px; overflow-y: auto; background: #fff; border: 1px solid #ccc; padding: 5px; font-size: 0.9em;">
-            <!-- Log entries go here -->
+    <!-- Fixed Top Bar -->
+    <header class="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-6 h-16 bg-surface-container-lowest border-b-4 border-primary-container">
+        <div class="flex items-center gap-8">
+            <h1 class="font-headline uppercase tracking-tighter font-black text-2xl text-primary-container italic">
+                MORK BORG
+            </h1>
+            <span class="font-label text-xs text-outline uppercase tracking-widest">GM DASHBOARD</span>
         </div>
-    </div>
+        <div class="flex items-center gap-6">
+            <span class="font-label text-sm font-bold tracking-widest text-secondary uppercase">
+                {{ current_user.username }} (GM)
+            </span>
+            <a href="{{ url_for('auth.logout') }}" data-testid="nav-logout" class="font-label uppercase font-bold text-sm text-error hover:text-error-container transition-colors">
+                LOGOUT
+            </a>
+        </div>
+    </header>
 
-    <!-- Connected Players Tracker -->
-    <div style="margin-top: 20px; margin-left: 20px; padding: 15px; background: #eee; border: 2px solid #333; display: inline-block; vertical-align: top; min-width: 250px;">
-        <h3>Connected Players</h3>
-        <ul id="connected-players-list" style="list-style-type: none; padding: 0; margin: 0;">
-            <li style="color: #666; font-style: italic;">Waiting for players...</li>
-        </ul>
-        
-        <h3 style="margin-top: 20px;">Spectators</h3>
-        <ul id="connected-spectators-list" style="list-style-type: none; padding: 0; margin: 0;">
-            <li style="color: #666; font-style: italic;">No spectators...</li>
-        </ul>
-    </div>
-    <br><br>
-{% endif %}
+    <!-- Main Content Grid -->
+    <main class="flex-1 mt-16 grid grid-cols-12 gap-0 overflow-hidden">
 
-{% if active_session and active_session.active_background %}
-<div id="gm-battle-board" style="
-    width: 640px; 
-    height: 360px; 
-    margin: 0 auto;
-    background-color: #000;
-    border: 2px solid #333;
-    position: relative;
-    overflow: hidden;">
-    
-    <!-- Draggable Background Layer -->
-    <div id="board-background" style="
-        position: absolute;
-        left: {{ active_session.bg_x_pos }}%;
-        top: {{ active_session.bg_y_pos }}%;
-        width: {{ active_session.bg_width }}%;
-        height: {{ active_session.bg_height }}%;
-        z-index: 0;
-    ">
-        <img src="{{ url_for('static', filename=active_session.active_background.image_path) }}" style="width: 100%; height: 100%; object-fit: fill; pointer-events: none;">
-    </div>
-    
-    <!-- GM only: resize handle for background (fixed to the container, not the image) -->
-    <div class="bg-resize-handle" style="position: absolute; right: 0; bottom: 0; width: 20px; height: 20px; background: rgba(255,255,255,0.5); cursor: nwse-resize; z-index: 5;"></div>
+        <!-- ── LEFT COLUMN: Players & Approvals + Dice Roller (col-span-2) ────── -->
+        <aside class="col-span-2 border-r-2 border-outline-variant bg-surface-container-lowest flex flex-col overflow-hidden min-h-0">
 
-    {% for placed_creature in placed_creatures %}
-    <div class="board-token {% if placed_creature.creature.has_frame %}framed-token{% endif %}" data-token-id="{{ placed_creature.id }}" style="
-        position: absolute;
-        left: {{ placed_creature.x_pos }}%; 
-        top: {{ placed_creature.y_pos }}%; 
-        width: {{ placed_creature.width }}%; 
-        height: {{ placed_creature.height }}%; 
-        z-index: {{ placed_creature.z_index }}">
-        
-        <!-- HP Display for GM -->
-        <div style="position: absolute; top: -50px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); color: white; padding: 4px 8px; font-size: 14px; border-radius: 4px; white-space: nowrap; z-index: 20; display: flex; flex-direction: column; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.5);">
-            <div style="font-size: 14px; font-weight: bold; color: #fff; margin-bottom: 2px;">{{ placed_creature.creature.name }}</div>
-            <div style="font-size: 12px; color: #ccc;">
-                HP: <span class="editable-hp" data-id="{{ placed_creature.id }}" data-type="creature" data-hp-type="current" style="cursor: pointer; border-bottom: 1px dashed #888; padding: 0 2px;" title="Click to edit current HP">{{ placed_creature.current_hp }}</span> / <span class="editable-hp" data-id="{{ placed_creature.id }}" data-type="creature" data-hp-type="max" style="cursor: pointer; border-bottom: 1px dashed #888; padding: 0 2px;" title="Click to edit max HP">{{ placed_creature.max_hp }}</span>
-                <button class="undo-hp-btn" data-id="{{ placed_creature.id }}" data-type="creature" style="font-size: 10px; padding: 1px 3px; margin-left: 5px; background: #555; border:none; color:white; cursor:pointer; border-radius: 2px;" onmousedown="event.stopPropagation();">Undo</button>
+            <!-- Tab Bar -->
+            <div class="flex flex-shrink-0 border-b-2 border-outline-variant">
+                <button id="left-tab-pending" onclick="switchLeftTab('pending')"
+                        class="flex-1 font-label text-[10px] font-black uppercase py-2 px-1 text-primary-container border-b-2 border-primary-container transition-colors">PENDING</button>
+                <button id="left-tab-players" onclick="switchLeftTab('players')"
+                        class="flex-1 font-label text-[10px] font-black uppercase py-2 px-1 text-on-surface-variant opacity-50 border-b-2 border-transparent hover:opacity-80 transition-colors">PLAYERS</button>
+                <button id="left-tab-specs" onclick="switchLeftTab('specs')"
+                        class="flex-1 font-label text-[10px] font-black uppercase py-2 px-1 text-on-surface-variant opacity-50 border-b-2 border-transparent hover:opacity-80 transition-colors">SPECS</button>
             </div>
-        </div>
 
-        <div style="position: relative; width: 100%; height: 100%;">
-            <img src="{% if placed_creature.creature.image_path %}{{ url_for('static', filename=placed_creature.creature.image_path) }}{% else %}# {% endif %}" alt="Creature Token" 
-                 id="img-creature-{{ placed_creature.id }}" 
-                 class="creature-img-instance-{{ placed_creature.id }} {% if placed_creature.current_hp is not none and placed_creature.current_hp < 0 %}grayscale{% endif %}">
-            
-            <div id="overlay-creature-{{ placed_creature.id }}" 
-                 class="status-overlay creature-overlay-instance-{{ placed_creature.id }} {% if placed_creature.current_hp is not none %}{% if placed_creature.current_hp == 0 %}status-knocked{% elif placed_creature.current_hp < 0 %}status-dead{% endif %}{% endif %}" 
-                 {% if placed_creature.current_hp is none or placed_creature.current_hp > 0 %}style="display: none;"{% endif %}>
-                {% if placed_creature.current_hp is not none %}
-                    {% if placed_creature.current_hp == 0 %}KO{% elif placed_creature.current_hp < 0 %}DEAD{% endif %}
-                {% endif %}
-            </div>
-        </div>
+            <!-- Tab Content: fixed height, shows ~4 items, then scrolls -->
+            <div class="flex-shrink-0 overflow-y-auto no-scrollbar subtle-scroll" style="height: 196px;">
 
-        <div style="position: absolute; bottom: -25px; left: 50%; transform: translateX(-50%); display: flex; gap: 5px; z-index: 20;">
-            <button type="button" class="toggle-hp-btn" data-token-id="{{ placed_creature.id }}" style="font-size: 10px; padding: 2px 5px; background: {% if placed_creature.hp_visible %}#4caf50{% else %}#f44336{% endif %}; color: white; border: none; border-radius: 2px; cursor: pointer;" onmousedown="event.stopPropagation();">
-                HP
-            </button>
-            <button type="button" class="toggle-name-btn" data-token-id="{{ placed_creature.id }}" style="font-size: 10px; padding: 2px 5px; background: {% if placed_creature.name_visible %}#4caf50{% else %}#f44336{% endif %}; color: white; border: none; border-radius: 2px; cursor: pointer;" onmousedown="event.stopPropagation();">
-                Name
-            </button>
-            <button type="button" class="remove-instance-btn" data-token-id="{{ placed_creature.id }}" 
-                    style="font-size: 10px; padding: 2px 5px; background: #d32f2f; color: white; border: none; border-radius: 2px; cursor: pointer;
-                           {% if active_session.state == 'battle' and not active_session.curtain_dropped %}display: none;{% endif %}" 
-                    onmousedown="event.stopPropagation();">
-                Remove
-            </button>
-        </div>
-        <div class="resize-handle" style="{% if active_session.state == 'battle' and not active_session.curtain_dropped %}display: none;{% endif %}"></div>
-    </div>
-    {% endfor %}
-    
-    <!-- Active Player Characters -->
-        <div id="gm-player-tokens-container">
-    {% for active_char in active_characters %}
-    <div class="board-token player-token" style="
-        position: absolute;
-        bottom: 5%; 
-        left: {{ 10 + loop.index0 * 15 }}%; 
-        width: 10%; 
-        height: 15%; 
-        z-index: 30;">
-        
-        <!-- HP Display for GM -->
-        <div style="position: absolute; top: -25px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); color: white; padding: 2px 5px; font-size: 14px; border-radius: 3px; white-space: nowrap; z-index: 40;">
-            HP: <span class="editable-hp" data-id="{{ active_char.id }}" data-type="character" data-hp-type="current" style="cursor: pointer; border-bottom: 1px dashed #888; padding: 0 2px;" title="Click to edit current HP">{{ active_char.current_hp }}</span> / <span class="editable-hp" data-id="{{ active_char.id }}" data-type="character" data-hp-type="max" style="cursor: pointer; border-bottom: 1px dashed #888; padding: 0 2px;" title="Click to edit max HP">{{ active_char.max_hp }}</span>
-            <button class="undo-hp-btn" data-id="{{ active_char.id }}" data-type="character" style="font-size: 10px; padding: 1px 3px; margin-left: 5px; background: #555; border:none; color:white; cursor:pointer;" onmousedown="event.stopPropagation();">Undo</button>
-        </div>
-
-        <div style="position: relative; width: 100%; height: 100%;">
-                <img src="{% if active_char.image_path %}{{ url_for('static', filename=active_char.image_path) }}{% else %}# {% endif %}" alt="{{ active_char.name }}" 
-                     id="img-character-{{ active_char.id }}"
-                     class="{% if active_char.has_frame %}framed-player-token{% else %}no-frame-player-token{% endif %} {% if active_char.current_hp is not none and active_char.current_hp < 0 %}grayscale{% endif %}"
-                     style="border-color: {% if active_char.turn_finished %}#4caf50{% else %}#f44336{% endif %} !important; width: 100%; height: 100%;">
-                
-                <div id="overlay-character-{{ active_char.id }}" 
-                     class="status-overlay {% if active_char.current_hp is not none %}{% if active_char.current_hp == 0 %}status-knocked{% elif active_char.current_hp < 0 %}status-dead{% endif %}{% endif %}" 
-                     style="display: {% if active_char.current_hp is not none and active_char.current_hp <= 0 %}flex{% else %}none{% endif %}; font-size: 14px;">
-                    {% if active_char.current_hp is not none %}
-                        {% if active_char.current_hp == 0 %}KO{% elif active_char.current_hp < 0 %}DEAD{% endif %}
+                <!-- Pending Approvals Tab -->
+                <div id="left-panel-pending" class="p-3">
+                    {% if pending_users %}
+                      {% for user in pending_users %}
+                      <div class="bg-surface border border-outline-variant p-2 mb-2 flex flex-col gap-1">
+                          <p class="font-label font-bold text-on-surface text-[10px] uppercase tracking-wider">{{ user.username }}</p>
+                          <div class="flex gap-1">
+                              <form action="{{ url_for('auth.approve_user', user_id=user.id) }}" method="POST" class="flex-1">
+                                  <button type="submit" class="w-full bg-primary-container text-on-primary font-bold text-[9px] py-1 hover:bg-white transition-colors">APPROVE</button>
+                              </form>
+                              <form action="{{ url_for('auth.reject_user', user_id=user.id) }}" method="POST" class="flex-1">
+                                  <button type="submit" class="w-full bg-error-container text-on-error-container font-bold text-[9px] py-1 hover:bg-error transition-colors">REJECT</button>
+                              </form>
+                          </div>
+                      </div>
+                      {% endfor %}
+                    {% else %}
+                      <p class="font-label text-[10px] text-outline italic pt-2">No pending users.</p>
                     {% endif %}
                 </div>
 
-                <div style="position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); padding: 2px 5px; border-radius: 3px; font-size: 12px; color: white; white-space: nowrap;">
-                    {{ active_char.name }}
+                <!-- Connected Players Tab (hidden by default) -->
+                <div id="left-panel-players" class="p-3 hidden">
+                    <ul id="connected-players-list" class="space-y-0">
+                        <li class="font-label text-[10px] text-outline italic pt-2">Waiting for players...</li>
+                    </ul>
                 </div>
-        </div>
-    </div>
-    {% endfor %}
-    </div>
-</div>
-{% else %}
-<div style="
-    width: 640px; 
-    height: 360px; 
-    margin: 0 auto;
-    background-color: #111; 
-    border: 2px solid #333;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #666;">
-    <p>No background set</p>
-</div>
-{% endif %}
-<h1>List of Pending Users</h1>
-{% for user in pending_users %}
-    <p>{{ user.username }}</p>
-    <form action="{{ url_for('auth.approve_user', user_id=user.id) }}" method="POST">
-        <button type="submit">Approve</button>
-    </form>
-    <form action="{{ url_for('auth.reject_user', user_id=user.id) }}" method="POST">
-        <button type="submit">Reject</button>
-    </form>
-{% endfor %}
-<h1>List of Creatures</h1>
-{% for creature in creatures %}
-    <p>{{ creature.name }}</p>
-    <p>{{ creature.max_hp }}</p>
-    {% if creature.image_path %}
-    <img src="{{ url_for('static', filename=creature.image_path) }}" alt="Creature Image" width="100">
-    {% endif %}
-    <form action="{{ url_for('gm.delete_creature', creature_id=creature.id)}}" method="POST" style="display:inline;">
-        <button type="submit">Delete</button>
-    </form>
-    <a href="{{ url_for('gm.edit_creature', creature_id=creature.id) }}"><button type="button">Edit</button></a>
-    <form action="{{ url_for('gm.place_creature', creature_id=creature.id)}}" method="POST" style="display:inline;">
-        <button type="submit" class="add-creature-btn" data-testid="btn-add-creature-{{ creature.id }}"
-                {% if active_session.state == 'battle' and not active_session.curtain_dropped %}disabled style="opacity: 0.5; cursor: not-allowed;"{% endif %}>
-            Add Creature to Board
-        </button>
-    </form>
-{% endfor %}
-<h1>List of Backgrounds</h1>
-{% for background in backgrounds %}
-    <p>{{ background.name }}</p>
-    {% if background.image_path %}
-        <img src="{{ url_for('static', filename=background.image_path) }}" alt="Background Image" width="200">
-    {% endif %}
-    <form action="{{ url_for('gm.delete_background', background_id=background.id) }}" method="POST">
-        <button type="submit">Delete</button>
-    </form>
-    <form action="{{ url_for('gm.set_background', background_id=background.id) }}" method="POST">
-        <button type="submit" data-testid="btn-set-background-{{ background.id }}">Set as Background</button>
-    </form>
-{% endfor %}
-    <h1>Create Creature</h1>
-    <form action="{{ url_for('gm.create_creature') }}" method="POST" enctype="multipart/form-data">
-        <!-- Hidden fields for crop data -->
-        <input type="hidden" name="crop_x" id="crop_x" value="0">
-        <input type="hidden" name="crop_y" id="crop_y" value="0">
-        <input type="hidden" name="crop_w" id="crop_w" value="0">
-        <input type="hidden" name="crop_h" id="crop_h" value="0">
 
-        <p>
-            <label>Name:</label><br>
-            <input type="text" name="name" required>
-        </p>
-        <p>
-            <label>Max HP:</label><br>
-            <input type="number" name="max_hp" required>
-        </p>
-        <p>
-            <label>Image:</label><br>
-            <input type="file" name="portrait" id="portrait-input" accept="image/*">
-        </p>
+                <!-- Spectators Tab (hidden by default) -->
+                <div id="left-panel-specs" class="p-3 hidden">
+                    <ul id="connected-spectators-list" class="space-y-0">
+                        <li class="font-label text-[10px] text-outline italic pt-2">No spectators...</li>
+                    </ul>
+                </div>
 
-        <div id="cropper-wrapper" style="display: none;">
-            <div class="cropper-container">
-                <img id="image-to-crop">
             </div>
-            <div class="preview-container">
-                <p>Preview:</p>
-                <div id="preview-box" class="token-preview">
-                    <img id="preview-img">
+
+            <!-- Divider -->
+            <div class="flex-shrink-0 border-t-2 border-outline-variant"></div>
+
+            <!-- GM Dice Roller -->
+            <div class="flex-shrink-0 p-3">
+                <h3 class="font-headline text-secondary text-sm font-bold italic mb-2">GM DICE ROLLER</h3>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <input type="text" id="gm-dice-formula" value="1d20"
+                           class="bg-surface-container-highest border border-outline text-on-surface text-xs p-1.5 w-16 focus:border-primary-container focus:ring-0 font-label">
+                    <label class="flex items-center gap-1 font-label text-[10px] text-outline uppercase cursor-pointer">
+                        <input type="checkbox" id="gm-private-roll" class="bg-surface-container-highest border-outline text-primary-container focus:ring-primary-container w-3 h-3">
+                        PRIV
+                    </label>
+                    <button id="gm-roll-btn"
+                            class="bg-surface-container-high border border-outline text-on-surface font-label text-[10px] font-bold uppercase px-3 py-1.5 hover:border-primary-container hover:text-primary-container transition-colors">
+                        ROLL
+                    </button>
                 </div>
             </div>
-        </div>
 
-        <p>
-            <label>
-                <input type="checkbox" name="has_frame" id="has-frame-checkbox"> Add stylized frame
-            </label>
-        </p>
-        <button type="submit">Create Creature</button>
-    </form>
+            <!-- Throw Tracker Log: fills remaining space -->
+            <div id="gm-throw-tracker" class="flex-1 min-h-0 overflow-y-auto subtle-scroll bg-surface-container-lowest border-t border-outline-variant px-3 py-2 font-label text-[10px] text-on-surface-variant">
+                <!-- Log entries go here -->
+            </div>
 
+        </aside>
+
+        <!-- ── CENTER COLUMN: Staging Area (col-span-7) ──────────────────────── -->
+        <section class="col-span-7 bg-surface flex flex-col overflow-hidden p-4 min-h-0">
+
+            <!-- Section Header -->
+            <div class="flex items-center mb-3 flex-shrink-0">
+                <h2 class="font-headline text-2xl font-black text-on-background uppercase tracking-tighter">THE STAGING AREA</h2>
+            </div>
+
+            <!-- Battle Board wrapper: fills remaining vertical space -->
+            <div class="flex-1 min-h-0 flex items-center justify-center overflow-hidden">
+
+            {% if active_session and active_session.active_background %}
+            <div id="gm-battle-board" data-testid="gm-battle-board" style="
+                aspect-ratio: 16/9;
+                max-width: 100%;
+                max-height: 100%;
+                width: 100%;
+                height: 100%;
+                background-color: #000;
+                border: 4px solid #f5d41e;
+                position: relative;
+                overflow: hidden;
+                box-shadow: 4px 4px 0 0 #000;">
+
+                <!-- Draggable Background Layer -->
+                <div id="board-background" data-testid="board-background" style="
+                    position: absolute;
+                    left: {{ active_session.bg_x_pos }}%;
+                    top: {{ active_session.bg_y_pos }}%;
+                    width: {{ active_session.bg_width }}%;
+                    height: {{ active_session.bg_height }}%;
+                    z-index: 0;">
+                    <img src="{{ url_for('static', filename=active_session.active_background.image_path) }}" style="width: 100%; height: 100%; object-fit: fill; pointer-events: none;">
+                </div>
+
+                <!-- GM background resize handle -->
+                <div class="bg-resize-handle" style="position: absolute; right: 0; bottom: 0; width: 20px; height: 20px; background: rgba(255,255,255,0.5); cursor: nwse-resize; z-index: 5;"></div>
+
+                {% for placed_creature in placed_creatures %}
+                <div class="board-token {% if placed_creature.creature.has_frame %}framed-token{% endif %}" data-token-id="{{ placed_creature.id }}" style="
+                    position: absolute;
+                    left: {{ placed_creature.x_pos }}%;
+                    top: {{ placed_creature.y_pos }}%;
+                    width: {{ placed_creature.width }}%;
+                    height: {{ placed_creature.height }}%;
+                    z-index: {{ placed_creature.z_index }}">
+
+                    <div style="position: absolute; top: -50px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); color: white; padding: 4px 8px; font-size: 14px; white-space: nowrap; z-index: 20; display: flex; flex-direction: column; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.5);">
+                        <div style="font-size: 14px; font-weight: bold; color: #fff; margin-bottom: 2px;">{{ placed_creature.creature.name }}</div>
+                        <div style="font-size: 12px; color: #ccc;">
+                            HP: <span class="editable-hp" data-id="{{ placed_creature.id }}" data-type="creature" data-hp-type="current" style="cursor: pointer; border-bottom: 1px dashed #888; padding: 0 2px;" title="Click to edit current HP">{{ placed_creature.current_hp }}</span> / <span class="editable-hp" data-id="{{ placed_creature.id }}" data-type="creature" data-hp-type="max" style="cursor: pointer; border-bottom: 1px dashed #888; padding: 0 2px;" title="Click to edit max HP">{{ placed_creature.max_hp }}</span>
+                            <button class="undo-hp-btn" data-id="{{ placed_creature.id }}" data-type="creature" style="font-size: 10px; padding: 1px 3px; margin-left: 5px; background: #555; border:none; color:white; cursor:pointer;" onmousedown="event.stopPropagation();">Undo</button>
+                        </div>
+                    </div>
+
+                    <div style="position: relative; width: 100%; height: 100%;">
+                        <img src="{% if placed_creature.creature.image_path %}{{ url_for('static', filename=placed_creature.creature.image_path) }}{% else %}# {% endif %}" alt="Creature Token"
+                             id="img-creature-{{ placed_creature.id }}"
+                             class="creature-img-instance-{{ placed_creature.id }} {% if placed_creature.current_hp is not none and placed_creature.current_hp < 0 %}grayscale{% endif %}">
+
+                        <div id="overlay-creature-{{ placed_creature.id }}"
+                             class="status-overlay creature-overlay-instance-{{ placed_creature.id }} {% if placed_creature.current_hp is not none %}{% if placed_creature.current_hp == 0 %}status-knocked{% elif placed_creature.current_hp < 0 %}status-dead{% endif %}{% endif %}"
+                             {% if placed_creature.current_hp is none or placed_creature.current_hp > 0 %}style="display: none;"{% endif %}>
+                            {% if placed_creature.current_hp is not none %}
+                                {% if placed_creature.current_hp == 0 %}KO{% elif placed_creature.current_hp < 0 %}DEAD{% endif %}
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div style="position: absolute; bottom: -25px; left: 50%; transform: translateX(-50%); display: flex; gap: 5px; z-index: 20;">
+                        <button type="button" class="toggle-hp-btn" data-token-id="{{ placed_creature.id }}" style="font-size: 10px; padding: 2px 5px; background: {% if placed_creature.hp_visible %}#f5d41e{% else %}#93000a{% endif %}; color: {% if placed_creature.hp_visible %}#131313{% else %}white{% endif %}; border: none; cursor: pointer;" onmousedown="event.stopPropagation();">
+                            HP
+                        </button>
+                        <button type="button" class="toggle-name-btn" data-token-id="{{ placed_creature.id }}" style="font-size: 10px; padding: 2px 5px; background: {% if placed_creature.name_visible %}#f5d41e{% else %}#93000a{% endif %}; color: {% if placed_creature.name_visible %}#131313{% else %}white{% endif %}; border: none; cursor: pointer;" onmousedown="event.stopPropagation();">
+                            Name
+                        </button>
+                        <button type="button" class="remove-instance-btn" data-token-id="{{ placed_creature.id }}"
+                                style="font-size: 10px; padding: 2px 5px; background: #93000a; color: white; border: none; cursor: pointer;
+                                       {% if active_session.state == 'battle' and not active_session.curtain_dropped %}display: none;{% endif %}"
+                                onmousedown="event.stopPropagation();">
+                            Remove
+                        </button>
+                    </div>
+                    <div class="resize-handle" style="{% if active_session.state == 'battle' and not active_session.curtain_dropped %}display: none;{% endif %}"></div>
+                </div>
+                {% endfor %}
+
+                <!-- Active Player Characters -->
+                <div id="gm-player-tokens-container">
+                {% for active_char in active_characters %}
+                <div class="board-token player-token" style="
+                    position: absolute;
+                    bottom: 5%;
+                    left: {{ 10 + loop.index0 * 15 }}%;
+                    width: 10%;
+                    height: 15%;
+                    z-index: 30;">
+
+                    <div style="position: absolute; top: -25px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); color: white; padding: 2px 5px; font-size: 14px; white-space: nowrap; z-index: 40;">
+                        HP: <span class="editable-hp" data-id="{{ active_char.id }}" data-type="character" data-hp-type="current" style="cursor: pointer; border-bottom: 1px dashed #888; padding: 0 2px;" title="Click to edit current HP">{{ active_char.current_hp }}</span> / <span class="editable-hp" data-id="{{ active_char.id }}" data-type="character" data-hp-type="max" style="cursor: pointer; border-bottom: 1px dashed #888; padding: 0 2px;" title="Click to edit max HP">{{ active_char.max_hp }}</span>
+                        <button class="undo-hp-btn" data-id="{{ active_char.id }}" data-type="character" style="font-size: 10px; padding: 1px 3px; margin-left: 5px; background: #555; border:none; color:white; cursor:pointer;" onmousedown="event.stopPropagation();">Undo</button>
+                    </div>
+
+                    <div style="position: relative; width: 100%; height: 100%;">
+                        <img src="{% if active_char.image_path %}{{ url_for('static', filename=active_char.image_path) }}{% else %}# {% endif %}" alt="{{ active_char.name }}"
+                             id="img-character-{{ active_char.id }}"
+                             class="{% if active_char.has_frame %}framed-player-token{% else %}no-frame-player-token{% endif %} {% if active_char.current_hp is not none and active_char.current_hp < 0 %}grayscale{% endif %}"
+                             style="border-color: {% if active_char.turn_finished %}#f5d41e{% else %}#93000a{% endif %} !important; width: 100%; height: 100%;">
+
+                        <div id="overlay-character-{{ active_char.id }}"
+                             class="status-overlay {% if active_char.current_hp is not none %}{% if active_char.current_hp == 0 %}status-knocked{% elif active_char.current_hp < 0 %}status-dead{% endif %}{% endif %}"
+                             style="display: {% if active_char.current_hp is not none and active_char.current_hp <= 0 %}flex{% else %}none{% endif %}; font-size: 14px;">
+                            {% if active_char.current_hp is not none %}
+                                {% if active_char.current_hp == 0 %}KO{% elif active_char.current_hp < 0 %}DEAD{% endif %}
+                            {% endif %}
+                        </div>
+
+                        <div style="position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); padding: 2px 5px; font-size: 12px; color: white; white-space: nowrap;">
+                            {{ active_char.name }}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+                </div>
+            </div>
+            {% else %}
+            <div id="gm-battle-board" data-testid="gm-battle-board" style="
+                aspect-ratio: 16/9;
+                max-width: 100%;
+                max-height: 100%;
+                width: 100%;
+                height: 100%;
+                background-color: #111;
+                border: 4px solid #4c4732;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                color: #989178;">
+                <div class="text-center">
+                    <span class="material-symbols-outlined text-4xl text-outline-variant mb-2 block">terrain</span>
+                    <p class="font-label text-xs uppercase tracking-widest text-outline">NO BACKGROUND SET</p>
+                </div>
+            </div>
+            {% endif %}
+
+            </div><!-- end board wrapper -->
+
+            <!-- Action Buttons Area -->
+            {% if active_session %}
+            <div class="flex-shrink-0 flex flex-col gap-2 mt-3">
+
+                <!-- START BATTLE: shown when waiting, hidden once battle starts -->
+                <button type="button" id="start-battle-btn" data-testid="btn-start-battle"
+                        class="w-full bg-primary-container text-on-primary py-5 font-headline text-3xl font-black italic tracking-tighter hover:bg-white transition-all duration-100 active:translate-x-1 active:translate-y-1 disabled:opacity-40 disabled:cursor-not-allowed"
+                        style="box-shadow: 4px 4px 0 0 #000; {% if active_session.state == 'battle' %}display: none;{% endif %}"
+                        {% if active_session.state != 'waiting' or placed_creatures|length == 0 %}disabled{% endif %}>
+                    START BATTLE
+                </button>
+
+                <!-- DROP/RAISE CURTAIN: shown when battle is active, replaces START BATTLE -->
+                <button type="button" id="toggle-curtain-btn" data-testid="toggle-curtain-btn"
+                        class="w-full py-5 font-headline text-3xl font-black italic tracking-tighter transition-all duration-100 active:translate-x-1 active:translate-y-1"
+                        style="box-shadow: 4px 4px 0 0 #000; {% if active_session.state != 'battle' %}display: none;{% endif %} {% if active_session.curtain_dropped %}background:#f5d41e; color:#131313;{% else %}background:#4c4732; color:#e5e2e1;{% endif %}">
+                    {% if active_session.curtain_dropped %}RAISE CURTAIN{% else %}DROP CURTAIN{% endif %}
+                </button>
+
+                <!-- Combat Tracker Panel -->
+                <div id="combat-tracker-panel"
+                     class="border-2 border-outline-variant p-3 flex flex-wrap gap-3 items-center"
+                     style="{% if active_session.state != 'battle' %}opacity: 0.5; pointer-events: none;{% endif %}">
+                    <span class="font-label text-xs uppercase tracking-widest text-outline-variant">ROUND</span>
+                    <strong id="gm-round-number" class="font-headline text-xl font-black text-on-surface">{{ active_session.current_round if active_session.current_round is not none else 'None' }}</strong>
+                    <span class="font-label text-xs uppercase tracking-widest text-outline-variant ml-2">TURN</span>
+                    <strong id="gm-side-name" class="font-headline text-xl font-black"
+                            style="color: {% if active_session.current_side == 'party' %}#f5d41e{% elif active_session.current_side == 'enemies' %}#93000a{% else %}#989178{% endif %};">
+                        {{ active_session.current_side if active_session.current_side is not none else 'None' }}
+                    </strong>
+                    <div class="flex gap-2 ml-auto flex-wrap">
+                        <button id="end-turn-btn" data-testid="btn-end-turn"
+                                class="border-2 border-outline text-outline font-label text-xs font-bold uppercase px-3 py-1.5 hover:border-primary-container hover:text-primary-container transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                                {% if active_session.state != 'battle' or active_session.current_side is none %}disabled{% endif %}>
+                            END TURN
+                        </button>
+                        <button id="reset-hp-btn" data-testid="btn-reset-hp"
+                                class="border-2 border-secondary text-secondary font-label text-xs font-bold uppercase px-3 py-1.5 hover:border-primary-container hover:text-primary-container transition-colors">
+                            RESET HP
+                        </button>
+                        <button id="finish-fight-btn" data-testid="btn-finish-fight"
+                                class="border-2 border-error text-error font-label text-xs font-bold uppercase px-3 py-1.5 hover:bg-error-container transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                                {% if active_session.state != 'battle' %}disabled{% endif %}>
+                            FINISH FIGHT
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+            {% endif %}
+        </section>
+
+        <!-- ── RIGHT COLUMN: Templates Library (col-span-3) ──────────────────── -->
+        <aside class="col-span-3 border-l-2 border-outline-variant bg-surface-container-lowest flex flex-col overflow-hidden">
+
+            <!-- Tabs -->
+            <div class="flex border-b-2 border-outline-variant px-4 pt-4">
+                <button id="tab-creatures" onclick="switchTab('creatures')"
+                        class="font-label text-sm font-black text-primary-container border-b-2 border-primary-container pb-2 px-3 uppercase mr-2">CREATURES</button>
+                <button id="tab-backgrounds" onclick="switchTab('backgrounds')"
+                        class="font-label text-sm font-black text-on-surface-variant opacity-50 pb-2 px-3 uppercase hover:opacity-100 transition-opacity">BACKGROUNDS</button>
+            </div>
+
+            <!-- Creatures Panel -->
+            <div id="panel-creatures" class="flex flex-col flex-1 overflow-hidden p-4">
+
+                <!-- Create Creature Form -->
+                <div class="border-2 border-primary-container bg-surface p-4 mb-4 flex flex-col gap-2 flex-shrink-0">
+                    <h3 class="font-label font-bold text-primary-container uppercase text-xs">NEW CREATURE</h3>
+                    <form action="{{ url_for('gm.create_creature') }}" method="POST" enctype="multipart/form-data" class="flex flex-col gap-2">
+                        <input type="hidden" name="crop_x" id="crop_x" value="0">
+                        <input type="hidden" name="crop_y" id="crop_y" value="0">
+                        <input type="hidden" name="crop_w" id="crop_w" value="0">
+                        <input type="hidden" name="crop_h" id="crop_h" value="0">
+
+                        <input type="text" name="name" placeholder="NAME" required
+                               class="bg-surface-container-highest border border-outline text-on-surface text-xs p-2 w-full focus:border-primary-container focus:ring-0 font-label">
+                        <input type="number" name="max_hp" placeholder="MAX HP (OPTIONAL)"
+                               class="bg-surface-container-highest border border-outline text-on-surface text-xs p-2 w-full focus:border-primary-container focus:ring-0 font-label">
+
+                        <label class="flex items-center gap-2 font-label text-[10px] text-outline uppercase cursor-pointer">
+                            <input type="checkbox" name="has_frame" id="has-frame-checkbox"
+                                   class="bg-surface-container-highest border-outline text-primary-container focus:ring-primary-container">
+                            ADD STYLIZED FRAME
+                        </label>
+
+                        <label class="border border-dashed border-outline p-3 text-center text-[10px] text-outline uppercase cursor-pointer hover:bg-surface-container-high transition-colors">
+                            <input type="file" name="portrait" id="portrait-input" accept="image/*" class="hidden">
+                            [ UPLOAD PORTRAIT ]
+                        </label>
+
+                        <div id="cropper-wrapper" style="display: none;">
+                            <div class="cropper-container">
+                                <img id="image-to-crop">
+                            </div>
+                            <div class="preview-container">
+                                <p class="font-label text-[10px] text-outline uppercase mb-1">Preview:</p>
+                                <div id="preview-box" class="token-preview">
+                                    <img id="preview-img">
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="submit"
+                                class="bg-primary-container text-on-primary font-label font-bold text-xs py-2 hover:bg-white transition-colors">
+                            CREATE
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Creatures List -->
+                <div class="flex-1 overflow-y-auto no-scrollbar subtle-scroll">
+                    <div class="grid grid-cols-2 gap-2">
+                        {% for creature in creatures %}
+                        <div class="relative border-2 border-outline bg-surface p-2 cursor-pointer hover:border-primary-container transition-colors group">
+                            <div class="aspect-square bg-surface-container-highest mb-2 overflow-hidden flex items-center justify-center">
+                                {% if creature.image_path %}
+                                <img src="{{ url_for('static', filename=creature.image_path) }}" alt="{{ creature.name }}" class="w-full h-full object-contain">
+                                {% else %}
+                                <span class="font-label text-[10px] text-outline uppercase tracking-widest text-center px-1">NO IMAGE</span>
+                                {% endif %}
+                            </div>
+                            <p class="font-label text-[10px] font-black text-on-surface uppercase tracking-tighter truncate">{{ creature.name }}</p>
+                            {% if creature.max_hp %}
+                            <p class="font-label text-[9px] text-outline-variant">HP: {{ creature.max_hp }}</p>
+                            {% endif %}
+
+                            <!-- Action buttons (appear on hover) -->
+                            <div class="absolute inset-0 bg-surface/90 flex flex-col gap-1 p-2 items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                                <form action="{{ url_for('gm.place_creature', creature_id=creature.id) }}" method="POST" class="w-full">
+                                    <button type="submit" class="add-creature-btn w-full bg-primary-container text-on-primary font-label font-bold text-[10px] py-1 hover:bg-white transition-colors"
+                                            data-testid="btn-add-creature-{{ creature.id }}"
+                                            {% if active_session and active_session.state == 'battle' and not active_session.curtain_dropped %}disabled style="opacity: 0.5; cursor: not-allowed;"{% endif %}>
+                                        ADD TO BOARD
+                                    </button>
+                                </form>
+                                <a href="{{ url_for('gm.edit_creature', creature_id=creature.id) }}" class="w-full text-center border border-outline text-outline font-label font-bold text-[10px] py-1 hover:border-primary-container hover:text-primary-container transition-colors">EDIT</a>
+                                <form action="{{ url_for('gm.delete_creature', creature_id=creature.id) }}" method="POST" class="w-full">
+                                    <button type="submit" class="w-full border border-error text-error font-label font-bold text-[10px] py-1 hover:bg-error-container transition-colors">DELETE</button>
+                                </form>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Backgrounds Panel (hidden by default) -->
+            <div id="panel-backgrounds" class="flex flex-col flex-1 overflow-hidden p-4" style="display: none;">
+
+                <!-- Upload Background Form -->
+                <div class="border-2 border-outline-variant bg-surface p-4 mb-4 flex flex-col gap-2 flex-shrink-0">
+                    <h3 class="font-label font-bold text-on-surface-variant uppercase text-xs">ADD BACKGROUND</h3>
+                    <form action="{{ url_for('gm.create_background') }}" method="POST" enctype="multipart/form-data" class="flex flex-col gap-2">
+                        <input type="text" name="name" placeholder="NAME" required
+                               class="bg-surface-container-highest border border-outline text-on-surface text-xs p-2 w-full focus:border-primary-container focus:ring-0 font-label">
+                        <label class="border border-dashed border-outline p-3 text-center text-[10px] text-outline uppercase cursor-pointer hover:bg-surface-container-high transition-colors">
+                            <input type="file" name="image" accept="image/*, image/gif" required class="hidden">
+                            [ UPLOAD IMAGE ]
+                        </label>
+                        <button type="submit"
+                                class="bg-surface-container-high border border-outline text-on-surface font-label font-bold text-xs py-2 hover:border-primary-container hover:text-primary-container transition-colors">
+                            UPLOAD
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Backgrounds List -->
+                <div class="flex-1 overflow-y-auto no-scrollbar subtle-scroll">
+                    {% for background in backgrounds %}
+                    <div class="relative border-2 border-outline bg-surface mb-2 group hover:border-primary-container transition-colors">
+                        {% if background.image_path %}
+                        <div class="h-24 overflow-hidden bg-surface-container-highest">
+                            <img src="{{ url_for('static', filename=background.image_path) }}" alt="{{ background.name }}" class="w-full h-full object-cover">
+                        </div>
+                        {% endif %}
+                        <div class="p-2 flex items-center justify-between">
+                            <p class="font-label text-[10px] font-black text-on-surface uppercase tracking-tighter truncate flex-1">{{ background.name }}</p>
+                            <div class="flex gap-1">
+                                <form action="{{ url_for('gm.set_background', background_id=background.id) }}" method="POST">
+                                    <button type="submit" data-testid="btn-set-background-{{ background.id }}"
+                                            class="set-background-btn font-label text-[10px] font-bold uppercase bg-primary-container text-on-primary px-2 py-1 hover:bg-white transition-colors"
+                                            {% if active_session and active_session.state == 'battle' and not active_session.curtain_dropped %}disabled style="opacity: 0.5; cursor: not-allowed;"{% endif %}>
+                                        SET
+                                    </button>
+                                </form>
+                                <form action="{{ url_for('gm.delete_background', background_id=background.id) }}" method="POST">
+                                    <button type="submit"
+                                            class="font-label text-[10px] font-bold uppercase bg-error-container text-on-error-container px-2 py-1 hover:bg-error transition-colors">
+                                        DEL
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+        </aside>
+
+    </main>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <script src="{{ url_for('static', filename='js/gm_board.js') }}"></script>
     <script>
+        // Restore right panel tab from sessionStorage on load
+        (function() {
+            const savedTab = sessionStorage.getItem('dashRightTab');
+            if (savedTab === 'backgrounds') {
+                switchTab('backgrounds');
+            }
+        })();
+
+        // Left panel tab switching (PENDING / PLAYERS / SPECS)
+        function switchLeftTab(tab) {
+            ['pending', 'players', 'specs'].forEach(t => {
+                const panel = document.getElementById('left-panel-' + t);
+                const btn = document.getElementById('left-tab-' + t);
+                if (t === tab) {
+                    if (panel) panel.classList.remove('hidden');
+                    if (btn) {
+                        btn.className = 'flex-1 font-label text-[10px] font-black uppercase py-2 px-1 text-primary-container border-b-2 border-primary-container transition-colors';
+                    }
+                } else {
+                    if (panel) panel.classList.add('hidden');
+                    if (btn) {
+                        btn.className = 'flex-1 font-label text-[10px] font-black uppercase py-2 px-1 text-on-surface-variant opacity-50 border-b-2 border-transparent hover:opacity-80 transition-colors';
+                    }
+                }
+            });
+        }
+
+        // Right panel tab switching (CREATURES / BACKGROUNDS)
+        function switchTab(tab) {
+            sessionStorage.setItem('dashRightTab', tab);
+            document.getElementById('panel-creatures').style.display = tab === 'creatures' ? 'flex' : 'none';
+            document.getElementById('panel-backgrounds').style.display = tab === 'backgrounds' ? 'flex' : 'none';
+            document.getElementById('tab-creatures').className = tab === 'creatures'
+                ? 'font-label text-sm font-black text-primary-container border-b-2 border-primary-container pb-2 px-3 uppercase mr-2'
+                : 'font-label text-sm font-black text-on-surface-variant opacity-50 pb-2 px-3 uppercase mr-2 hover:opacity-100 transition-opacity';
+            document.getElementById('tab-backgrounds').className = tab === 'backgrounds'
+                ? 'font-label text-sm font-black text-primary-container border-b-2 border-primary-container pb-2 px-3 uppercase'
+                : 'font-label text-sm font-black text-on-surface-variant opacity-50 pb-2 px-3 uppercase hover:opacity-100 transition-opacity';
+        }
+
         // Creature Creation Cropper
         const portraitInput = document.getElementById('portrait-input');
         const cropperWrapper = document.getElementById('cropper-wrapper');
@@ -393,7 +640,7 @@
         const previewImg = document.getElementById('preview-img');
         const previewBox = document.getElementById('preview-box');
         const hasFrameCheckbox = document.getElementById('has-frame-checkbox');
-        
+
         const cropX = document.getElementById('crop_x');
         const cropY = document.getElementById('crop_y');
         const cropW = document.getElementById('crop_w');
@@ -419,11 +666,11 @@
                     reader.onload = function(event) {
                         cropperWrapper.style.display = 'block';
                         imageToCrop.src = event.target.result;
-                        
+
                         if (cropper) {
                             cropper.destroy();
                         }
-                        
+
                         cropper = new Cropper(imageToCrop, {
                             aspectRatio: NaN,
                             viewMode: 1,
@@ -432,8 +679,7 @@
                                 cropY.value = event.detail.y;
                                 cropW.value = event.detail.width;
                                 cropH.value = event.detail.height;
-                                
-                                // Update preview
+
                                 const canvas = cropper.getCroppedCanvas({
                                     width: 200,
                                     height: 200
@@ -446,65 +692,11 @@
                 }
             });
         }
-    </script>
-    <h1>Add Background</h1>
-    <form action="{{ url_for('gm.create_background') }}" method="POST" enctype="multipart/form-data">
-        <p>
-            <label>Name:</label><br>
-            <input type="text" name="name" required>
-        </p>
-        <p>
-            <label>Image:</label><br>
-            <input type="file" name="image" accept="image/*, image/gif" required>
-        </p>
-        <button type="submit">Upload</button>
-    </form>
-    <script src="{{ url_for('static', filename='js/gm_board.js') }}"></script>
-    <script>
-        // --- UI UTILS (TOASTS & MODALS) ---
-        function showToast(message, type = 'info') {
-            const container = document.getElementById('toast-container');
-            if (!container) return;
-            const toast = document.createElement('div');
-            toast.className = `toast ${type}`;
-            toast.innerHTML = `<span>${message}</span><span class="toast-close">&times;</span>`;
-            container.appendChild(toast);
-            
-            const close = () => {
-                toast.style.animation = 'slideIn 0.3s ease-in reverse';
-                setTimeout(() => toast.remove(), 300);
-            };
-            
-            toast.querySelector('.toast-close').onclick = close;
-            setTimeout(close, 5000);
-        }
-
-        function showConfirm(message, onConfirm) {
-            const overlay = document.createElement('div');
-            overlay.className = 'modal-overlay';
-            overlay.innerHTML = `
-                <div class="modal-content">
-                    <p>${message}</p>
-                    <div class="modal-buttons">
-                        <button class="modal-btn modal-btn-cancel">Cancel</button>
-                        <button class="modal-btn modal-btn-confirm">Confirm</button>
-                    </div>
-                </div>
-            `;
-            document.body.appendChild(overlay);
-            
-            const close = () => overlay.remove();
-            overlay.querySelector('.modal-btn-cancel').onclick = close;
-            overlay.querySelector('.modal-btn-confirm').onclick = () => {
-                onConfirm();
-                close();
-            };
-        }
 
         const socket = io({
-            reconnection: false // Requirement: Redirect to login if server is killed
-        }); // <--- ADD THIS LINE
-        
+            reconnection: false
+        });
+
         const currentUserId = {{ current_user.id }};
         socket.on('connect', function() {
             console.log("Connected to GM dashboard!");
@@ -519,14 +711,7 @@
         socket.on('disconnect', function(reason) {
             console.log("Socket disconnected:", reason);
             if (reason === "transport close" || reason === "ping timeout") {
-                // Server likely killed or connection lost
-                console.log("Server connection lost. Showing disconnected state.");
-                // Instead of redirecting to login (impossible), show a message
-                const overlay = document.createElement('div');
-                overlay.id = 'disconnect-overlay';
-                overlay.style = 'position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); color: white; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 10001; font-family: sans-serif;';
-                overlay.innerHTML = '<h1 style="color: #f44336;">Server Stopped</h1><p>The connection to the server was lost.</p><button onclick="window.location.href=\'/login\'" style="padding: 10px 20px; background: #4caf50; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 16px;">Return to Login</button>';
-                document.body.appendChild(overlay);
+                showDisconnectOverlay();
             }
         });
 
@@ -555,7 +740,6 @@
                 .then(data => {
                     if(data.status === 'success') {
                         showToast("Battle started!", "success");
-                        // The battle_started socket event will handle UI updates
                     } else {
                         showToast(data.message, "error");
                     }
@@ -598,6 +782,7 @@
                 });
             });
         }
+
         // Listen for turn changes
         socket.on('turn_changed', function(data) {
             const roundEl = document.getElementById('gm-round-number');
@@ -606,10 +791,10 @@
                 roundEl.innerText = data.current_round;
                 if (data.current_side === 'party') {
                     sideEl.innerText = "Party";
-                    sideEl.style.color = "green";
+                    sideEl.style.color = "#f5d41e";
                 } else {
                     sideEl.innerText = "Enemies";
-                    sideEl.style.color = "red";
+                    sideEl.style.color = "#93000a";
                 }
             }
         });
@@ -623,7 +808,7 @@
             gmRollBtn.addEventListener('click', function() {
                 const formula = gmDiceFormula.value.trim() || '1d20';
                 const isPrivate = document.getElementById('gm-private-roll').checked;
-                
+
                 if (!/^\d+d\d+$/.test(formula)) {
                     showToast("Please use the format NdE (e.g. 2d6 or 1d20)", "error");
                     return;
@@ -635,19 +820,18 @@
         socket.on('dice_rolled', function(data) {
             if (gmThrowTracker) {
                 const entry = document.createElement('div');
-                entry.style.borderBottom = "1px solid #ddd";
-                entry.style.paddingBottom = "5px";
-                entry.style.marginBottom = "5px";
-                
-                // If it's a private roll, give it a special background color so the GM knows it was hidden
+                entry.style.borderBottom = "1px solid #4c4732";
+                entry.style.paddingBottom = "4px";
+                entry.style.marginBottom = "4px";
+
                 if (data.is_private) {
-                    entry.style.backgroundColor = "#ffebee"; // Light red
+                    entry.style.backgroundColor = "rgba(147,0,10,0.2)";
                 }
-                
+
                 entry.innerHTML = `
-                    <strong>${data.roller}</strong> <em>(${data.formula})</em> ${data.is_private ? '<span style="color:red; font-size:0.8em;">[PRIVATE]</span>' : ''}<br>
-                    <span style="color: #666;">[${data.rolls.join(', ')}]</span><br>
-                    <strong>Total: ${data.total}</strong>
+                    <strong style="color: #f5d41e;">${data.roller}</strong> <em style="color: #989178;">(${data.formula})</em> ${data.is_private ? '<span style="color:#ffb4ab; font-size:0.8em;">[PRIVATE]</span>' : ''}<br>
+                    <span style="color: #989178;">[${data.rolls.join(', ')}]</span><br>
+                    <strong style="color: #e5e2e1;">Total: ${data.total}</strong>
                 `;
                 gmThrowTracker.prepend(entry);
             }
@@ -661,35 +845,37 @@
 
         socket.on('hp_reset_all', function() {
             // Replaced by real-time hp_updated events
-            // window.location.reload();
         });
 
         // --- HP EDITING LOGIC ---
         document.querySelectorAll('.editable-hp').forEach(el => {
             el.addEventListener('click', function(e) {
-                e.stopPropagation(); // Prevent dragging the token while clicking HP
-                
-                // Prevent multiple clicks creating multiple inputs
+                e.stopPropagation();
+
                 if (this.querySelector('input')) return;
 
                 const currentVal = this.innerText.trim();
                 const input = document.createElement('input');
                 input.type = 'number';
                 input.value = currentVal;
-                input.style.width = '40px';
+                input.style.width = '48px';
                 input.style.fontSize = 'inherit';
                 input.style.color = 'black';
+                input.style.background = '#1e1e1e';
+                input.style.border = '1px solid #f5d41e';
+                input.style.padding = '0 2px';
+                input.style.boxSizing = 'border-box';
+                input.style.appearance = 'textfield';
+                input.style.MozAppearance = 'textfield';
 
-                // Replace text with input
                 this.innerHTML = '';
                 this.appendChild(input);
                 input.focus();
 
-                // Handle saving
                 const saveHp = () => {
                     const newVal = parseInt(input.value);
                     if (!isNaN(newVal)) {
-                        this.innerText = newVal; // Optimistic UI update
+                        this.innerText = newVal;
                         socket.emit('update_hp', {
                             id: this.dataset.id,
                             type: this.dataset.type,
@@ -697,7 +883,7 @@
                             new_val: newVal
                         });
                     } else {
-                        this.innerText = currentVal; // Revert if invalid
+                        this.innerText = currentVal;
                     }
                 };
 
@@ -723,15 +909,13 @@
 
         socket.on('hp_updated', function(data) {
             console.log("HP updated event received:", data);
-            // Update all matching current HP elements
             const currentHpEls = document.querySelectorAll(`.editable-hp[data-id="${data.id}"][data-type="${data.type}"][data-hp-type="current"], .creature-hp-current[data-id="${data.id}"][data-type="${data.type}"]`);
             currentHpEls.forEach(el => {
                 if (!el.querySelector('input') && data.current_hp !== null) {
                     el.innerText = data.current_hp;
                 }
             });
-            
-            // Update all matching max HP elements
+
             const maxHpEls = document.querySelectorAll(`.editable-hp[data-id="${data.id}"][data-type="${data.type}"][data-hp-type="max"], .creature-hp-max[data-id="${data.id}"][data-type="${data.type}"]`);
             maxHpEls.forEach(el => {
                 if (!el.querySelector('input') && data.max_hp !== null) {
@@ -739,11 +923,10 @@
                 }
             });
 
-            // Handle Status Overlays for GM
             if (data.current_hp !== null) {
                 const overlay = document.getElementById(`overlay-${data.type}-${data.id}`);
                 const img = document.getElementById(`img-${data.type}-${data.id}`);
-                
+
                 console.log(`Updating overlay for ${data.type}-${data.id}, HP: ${data.current_hp}`);
                 if (overlay && img) {
                     if (data.current_hp < 0) {
@@ -765,10 +948,10 @@
                 }
             }
         });
+
         // --- TEMPLATE UPDATE LOGIC ---
         socket.on('template_updated', function(data) {
             showToast(`Template updated: ${data.name}`, "info");
-            // When a template is updated, we still reload to ensure all creature lists are correct
             window.location.reload();
         });
 
@@ -776,29 +959,31 @@
         const toggleCurtainBtn = document.getElementById('toggle-curtain-btn');
         if (toggleCurtainBtn) {
             toggleCurtainBtn.addEventListener('click', function() {
-                // Requirement: Update button text immediately for better UX
                 const currentText = this.innerText.trim();
-                this.innerText = (currentText === 'Drop Curtain') ? 'Raise Curtain' : 'Drop Curtain';
-                
-                // Remove the old fetch call and use WebSockets!
+                this.innerText = (currentText === 'DROP CURTAIN') ? 'RAISE CURTAIN' : 'DROP CURTAIN';
                 socket.emit('toggle_curtain');
             });
         }
 
         socket.on('curtain_toggled', function(data) {
             if (toggleCurtainBtn) {
-                toggleCurtainBtn.innerText = data.curtain_dropped ? 'Raise Curtain' : 'Drop Curtain';
+                toggleCurtainBtn.innerText = data.curtain_dropped ? 'RAISE CURTAIN' : 'DROP CURTAIN';
+                if (data.curtain_dropped) {
+                    toggleCurtainBtn.style.background = '#f5d41e';
+                    toggleCurtainBtn.style.color = '#131313';
+                } else {
+                    toggleCurtainBtn.style.background = '#4c4732';
+                    toggleCurtainBtn.style.color = '#e5e2e1';
+                }
             }
-            // Update visibility of "Remove" buttons and resize handles
             const isBattle = document.getElementById('combat-tracker-panel').style.opacity !== '0.5';
             const showControls = !isBattle || data.curtain_dropped;
-            
+
             document.querySelectorAll('.remove-instance-btn, .resize-handle').forEach(el => {
                 el.style.display = showControls ? 'block' : 'none';
             });
 
-            // Update "Add Creature" buttons state
-            document.querySelectorAll('.add-creature-btn').forEach(btn => {
+            document.querySelectorAll('.add-creature-btn, .set-background-btn').forEach(btn => {
                 if (showControls) {
                     btn.disabled = false;
                     btn.style.opacity = '1';
@@ -810,25 +995,33 @@
                 }
             });
         });
-        
+
         socket.on('battle_started', function(data) {
             showToast(`Battle Started! Initiative winner: ${data.winner}`, "success");
-            
-            // Update UI state without full reload
+
+            // Swap START BATTLE → DROP/RAISE CURTAIN
             const startBtn = document.getElementById('start-battle-btn');
-            if (startBtn) startBtn.disabled = true;
-            
+            if (startBtn) startBtn.style.display = 'none';
+
+            const curtainBtn = document.getElementById('toggle-curtain-btn');
+            if (curtainBtn) {
+                curtainBtn.style.display = '';
+                curtainBtn.style.background = '#4c4732';
+                curtainBtn.style.color = '#e5e2e1';
+                curtainBtn.innerText = 'DROP CURTAIN';
+            }
+
             const tracker = document.getElementById('combat-tracker-panel');
             if (tracker) {
                 tracker.style.opacity = '1';
                 tracker.style.pointerEvents = 'auto';
             }
-            
+
             const finishBtn = document.getElementById('finish-fight-btn');
             if (finishBtn) finishBtn.disabled = false;
-            
-            const endTurnBtn = document.getElementById('end-turn-btn');
-            if (endTurnBtn) endTurnBtn.disabled = false;
+
+            const endTurnBtnEl = document.getElementById('end-turn-btn');
+            if (endTurnBtnEl) endTurnBtnEl.disabled = false;
 
             const roundEl = document.getElementById('gm-round-number');
             if (roundEl) roundEl.innerText = '1';
@@ -836,17 +1029,16 @@
             const sideEl = document.getElementById('gm-side-name');
             if (sideEl) {
                 sideEl.innerText = data.winner === 'party' ? 'Party' : 'Enemies';
-                sideEl.style.color = data.winner === 'party' ? 'green' : 'red';
+                sideEl.style.color = data.winner === 'party' ? '#f5d41e' : '#93000a';
             }
-            
-            // Hide "Remove" buttons and resize handles if curtain is not dropped
-            const curtainBtn = document.getElementById('toggle-curtain-btn');
-            const curtainDropped = curtainBtn && curtainBtn.innerText.includes('Raise');
+
+            // Hide board edit controls when curtain is not dropped
+            const curtainDropped = curtainBtn && curtainBtn.innerText.toUpperCase().includes('RAISE');
             if (!curtainDropped) {
                 document.querySelectorAll('.remove-instance-btn, .resize-handle').forEach(el => {
                     el.style.display = 'none';
                 });
-                document.querySelectorAll('.add-creature-btn').forEach(btn => {
+                document.querySelectorAll('.add-creature-btn, .set-background-btn').forEach(btn => {
                     btn.disabled = true;
                     btn.style.opacity = '0.5';
                     btn.style.cursor = 'not-allowed';
@@ -858,43 +1050,40 @@
             if (data.reason) {
                 showToast(data.reason, "info");
             }
-            
-            // Update UI state without full reload
+
+            // Swap back: hide CURTAIN, show START BATTLE
+            const curtainBtnReset = document.getElementById('toggle-curtain-btn');
+            if (curtainBtnReset) curtainBtnReset.style.display = 'none';
+
             const startBtn = document.getElementById('start-battle-btn');
             if (startBtn) {
-                startBtn.disabled = true; // Disabled because board is cleared
+                startBtn.style.display = '';
+                startBtn.disabled = true;
             }
-            
+
             const tracker = document.getElementById('combat-tracker-panel');
             if (tracker) {
                 tracker.style.opacity = '0.5';
                 tracker.style.pointerEvents = 'none';
             }
-            
+
             const roundEl = document.getElementById('gm-round-number');
             if (roundEl) roundEl.innerText = 'None';
-            
+
             const sideEl = document.getElementById('gm-side-name');
             if (sideEl) {
                 sideEl.innerText = 'None';
-                sideEl.style.color = 'grey';
+                sideEl.style.color = '#989178';
             }
 
-            // Clear board tokens and background
             const board = document.getElementById('gm-battle-board');
             if (board) {
-                // Remove all creature tokens
                 board.querySelectorAll('.board-token:not(#board-background)').forEach(el => el.remove());
-                // Reset background
                 const bgImg = document.querySelector('#board-background img');
-                if (bgImg) bgImg.src = ''; 
-                
-                // If board was visible, hide it and show "No background set" message
-                // This matches the initial state logic in dashboard.html
-                window.location.reload(); 
+                if (bgImg) bgImg.src = '';
+                window.location.reload();
             }
 
-            // Enable "Add Creature" buttons
             document.querySelectorAll('.add-creature-btn').forEach(btn => {
                 btn.disabled = false;
                 btn.style.opacity = '1';
@@ -903,34 +1092,27 @@
         });
 
         socket.on('background_changed', function(data) {
-            const bgContainer = document.getElementById('gm-battle-board');
             const bgImg = document.querySelector('#board-background img');
             if (bgImg && data.image_path) {
                 bgImg.src = data.image_path;
                 showToast("Background updated.", "success");
             } else if (data.image_path) {
-                // If board wasn't visible, we might need a reload or complex DOM insertion
-                // For simplicity, if the board didn't exist, reload.
                 window.location.reload();
             }
         });
 
         socket.on('token_added', function(data) {
             showToast(`Creature added: ${data.name}`, "success");
-            
-            // Enable Start Battle button since there's now at least one creature
+
             const startBtn = document.getElementById('start-battle-btn');
             if (startBtn) startBtn.disabled = false;
 
-            // If we're on the dashboard, we can either reload or dynamically add.
-            // Reloading is safer to ensure all listeners and data-attributes are correct.
             window.location.reload();
         });
 
         // --- REAL-TIME SYNC FOR PLAYER APPROVAL/REGISTRATION ---
         socket.on('player_registered', function(data) {
             showToast(`New player registered: ${data.username}`, "info");
-            // We could dynamically add to the list, but a simple reload is safest for the GM dashboard
             window.location.reload();
         });
 
@@ -938,7 +1120,7 @@
             showToast(`Player approved: ${data.username}`, "success");
             window.location.reload();
         });
-        
+
         socket.on('player_rejected', function(data) {
             showToast("Player rejected.", "info");
             window.location.reload();
@@ -946,7 +1128,6 @@
 
         socket.on('initiative_rolled', function(data) {
             showToast("Initiative rolled.", "info");
-            // We reload the dashboard to ensure all buttons and panel states are correctly updated from the DB
             window.location.reload();
         });
 
@@ -960,19 +1141,21 @@
                     data.players.forEach(char => {
                         const li = document.createElement('li');
                         li.style.padding = "5px 0";
-                        li.style.borderBottom = "1px solid #ddd";
+                        li.style.borderBottom = "1px solid #4c4732";
                         li.style.display = "flex";
                         li.style.justifyContent = "space-between";
                         li.style.alignItems = "center";
-                        
+                        li.style.fontSize = "11px";
+                        li.style.color = "#e5e2e1";
+
                         li.innerHTML = `
                             <span>${char.player_username} - ${char.name}</span>
-                            <button onclick="kickPlayer(${char.id})" class="kick-btn" style="padding: 2px 5px; background: #d32f2f; color: white; border: none; cursor: pointer; font-size: 10px;">Kick</button>
+                            <button onclick="kickPlayer(${char.id})" class="kick-btn" style="padding: 2px 5px; background: #93000a; color: white; border: none; cursor: pointer; font-size: 10px;">Kick</button>
                         `;
                         list.appendChild(li);
                     });
                 } else {
-                    list.innerHTML = '<li style="color: #666; font-style: italic;">Waiting for players...</li>';
+                    list.innerHTML = '<li class="font-label text-xs text-outline italic">Waiting for players...</li>';
                 }
             }
 
@@ -984,21 +1167,23 @@
                     data.spectators.forEach(spec => {
                         const li = document.createElement('li');
                         li.style.padding = "5px 0";
-                        li.style.borderBottom = "1px solid #ddd";
+                        li.style.borderBottom = "1px solid #4c4732";
                         li.style.display = "flex";
                         li.style.justifyContent = "space-between";
                         li.style.alignItems = "center";
-                        
+                        li.style.fontSize = "11px";
+                        li.style.color = "#989178";
+
                         li.innerHTML = `
                             <span>${spec.username}</span>
                             <button onclick="promoteSpectator(${spec.id})" class="promote-btn"
-                                    style="padding: 2px 5px; background: ${isFull ? '#888' : '#4caf50'}; color: white; border: none; cursor: ${isFull ? 'not-allowed' : 'pointer'}; font-size: 10px;"
+                                    style="padding: 2px 5px; background: ${isFull ? '#353535' : '#f5d41e'}; color: ${isFull ? '#989178' : '#131313'}; border: none; cursor: ${isFull ? 'not-allowed' : 'pointer'}; font-size: 10px;"
                                     ${isFull ? 'disabled' : ''}>Promote</button>
                         `;
                         specList.appendChild(li);
                     });
                 } else {
-                    specList.innerHTML = '<li style="color: #666; font-style: italic;">No spectators...</li>';
+                    specList.innerHTML = '<li class="font-label text-xs text-outline italic">No spectators...</li>';
                 }
             }
 
@@ -1007,56 +1192,52 @@
                 container.innerHTML = '';
                 data.players.forEach(function(char, index) {
                     const leftPos = 10 + index * 15;
-                    const turnBorderColor = char.turn_finished ? '#4caf50' : '#f44336';
+                    const turnBorderColor = char.turn_finished ? '#f5d41e' : '#93000a';
                     const frameClass = char.has_frame ? 'framed-player-token' : 'no-frame-player-token';
-                    
-                    // Force the border color for framed tokens, or no border for frame-less
+
                     const inlineStyle = char.has_frame ? `border-color: ${turnBorderColor} !important; border-style: solid !important; border-width: 3px !important;` : 'border: none !important;';
-                    
+
                     let imageHtml = '';
                     if (char.image_path) {
                         imageHtml = `<img src="/static/${char.image_path}" alt="${char.name}" id="img-character-${char.id}" class="${frameClass} ${char.current_hp < 0 ? 'grayscale' : ''}" style="${inlineStyle} width: 100%; height: 100%;">`;
                     } else {
-                        imageHtml = `<div id="img-character-${char.id}" style="width: 100%; height: 100%; background: #333; border: 2px solid ${turnBorderColor}; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; color: white;">${char.name.substring(0,3)}</div>`;
+                        imageHtml = `<div id="img-character-${char.id}" style="width: 100%; height: 100%; background: #333; border: 2px solid ${turnBorderColor}; border-radius: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; color: white;">${char.name.substring(0,3)}</div>`;
                     }
 
                     const tokenHtml = `
                     <div class="board-token player-token" style="
                         position: absolute;
-                        bottom: 5%; 
-                        left: ${leftPos}%; 
-                        width: 10%; 
-                        height: 15%; 
+                        bottom: 5%;
+                        left: ${leftPos}%;
+                        width: 10%;
+                        height: 15%;
                         z-index: 30;">
-                        
-                        <div style="position: absolute; top: -25px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); color: white; padding: 2px 5px; font-size: 14px; border-radius: 3px; white-space: nowrap; z-index: 40;">
+
+                        <div style="position: absolute; top: -25px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); color: white; padding: 2px 5px; font-size: 14px; white-space: nowrap; z-index: 40;">
                             HP: <span class="editable-hp" data-id="${char.id}" data-type="character" data-hp-type="current" style="cursor: pointer; border-bottom: 1px dashed #888; padding: 0 2px;" title="Click to edit current HP">${char.current_hp}</span> / <span class="editable-hp" data-id="${char.id}" data-type="character" data-hp-type="max" style="cursor: pointer; border-bottom: 1px dashed #888; padding: 0 2px;" title="Click to edit max HP">${char.max_hp}</span>
                             <button class="undo-hp-btn" data-id="${char.id}" data-type="character" style="font-size: 10px; padding: 1px 3px; margin-left: 5px; background: #555; border:none; color:white; cursor:pointer;" onmousedown="event.stopPropagation();">Undo</button>
                         </div>
 
                         <div style="position: relative; width: 100%; height: 100%;">
                             ${imageHtml}
-                            
-                            <div id="overlay-character-${char.id}" 
-                                 class="status-overlay ${char.current_hp === 0 ? 'status-knocked' : (char.current_hp < 0 ? 'status-dead' : '')}" 
+
+                            <div id="overlay-character-${char.id}"
+                                 class="status-overlay ${char.current_hp === 0 ? 'status-knocked' : (char.current_hp < 0 ? 'status-dead' : '')}"
                                  style="display: ${char.current_hp <= 0 ? 'flex' : 'none'}; font-size: 14px;">
                                 ${char.current_hp === 0 ? 'KO' : (char.current_hp < 0 ? 'DEAD' : '')}
                             </div>
 
-                            <div style="position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); padding: 2px 5px; border-radius: 3px; font-size: 12px; color: white; white-space: nowrap;">
+                            <div style="position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); padding: 2px 5px; font-size: 12px; color: white; white-space: nowrap;">
                                 ${char.name}
                             </div>
                         </div>
                     </div>`;
                     container.insertAdjacentHTML('beforeend', tokenHtml);
                 });
-                
-                // Re-bind editable HP events for newly added tokens
+
                 if (typeof bindEditableHpEvents === 'function') {
                     bindEditableHpEvents();
                 } else {
-                    // Fallback if we don't have a reusable bind function
-                    // We can just trigger a custom event or reload if really needed, but let's try to bind inline
                     const newInputs = container.querySelectorAll('.editable-hp');
                     newInputs.forEach(span => {
                         span.addEventListener('click', function() {
@@ -1065,8 +1246,15 @@
                             const input = document.createElement('input');
                             input.type = 'number';
                             input.value = currentVal;
-                            input.style.width = '40px';
+                            input.style.width = '48px';
                             input.style.fontSize = '12px';
+                            input.style.color = 'black';
+                            input.style.background = '#1e1e1e';
+                            input.style.border = '1px solid #f5d41e';
+                            input.style.padding = '0 2px';
+                            input.style.boxSizing = 'border-box';
+                            input.style.appearance = 'textfield';
+                            input.style.MozAppearance = 'textfield';
                             this.innerText = '';
                             this.appendChild(input);
                             input.focus();
@@ -1092,7 +1280,7 @@
                             });
                         });
                     });
-                    
+
                     const newUndoBtns = container.querySelectorAll('.undo-hp-btn');
                     newUndoBtns.forEach(btn => {
                         btn.addEventListener('click', function(e) {
@@ -1119,7 +1307,7 @@
             if (socket.connected) {
                 socket.emit('heartbeat');
             }
-        }, 30000); // Every 30 seconds
+        }, 30000);
 
         function kickPlayer(charId) {
             showConfirm('Are you sure you want to kick this player?', () => {
@@ -1141,7 +1329,7 @@
             });
         }
 
-        // Add listener for removing creature instances
+        // Remove creature instances
         document.addEventListener('click', function(e) {
             if (e.target.classList.contains('remove-instance-btn')) {
                 const tokenId = e.target.dataset.tokenId;
@@ -1151,7 +1339,6 @@
                     .then(data => {
                         if (data.status === 'success') {
                             showToast("Creature removed.", "success");
-                            // The token_removed WS event will handle the UI removal for everyone
                         } else {
                             showToast(data.message || 'Error removing creature', "error");
                         }
@@ -1176,7 +1363,6 @@
                 })
                 .catch(err => {
                     console.error("Fetch error:", err);
-                    // Fallback for non-JSON responses
                     target.submit();
                 });
             }
