@@ -1,505 +1,393 @@
 <!DOCTYPE html>
-<html>
+<html class="dark" lang="en">
 <head>
-    <title>Spectator View</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/ui.css') }}">
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Combat Tracker - Spectator View</title>
+    <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&family=Inter:wght@400;700;900&family=Space+Grotesk:wght@300;700&display=swap" rel="stylesheet"/>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/ui.css') }}">
     <script src="{{ url_for('static', filename='js/ui_utils.js') }}"></script>
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "surface-variant": "#353535",
+                        "outline": "#989178",
+                        "outline-variant": "#4c4732",
+                        "surface": "#131313",
+                        "on-surface": "#e5e2e1",
+                        "on-surface-variant": "#cfc6ac",
+                        "on-primary": "#393000",
+                        "primary-container": "#f5d41e",
+                        "on-error": "#690005",
+                        "surface-container-lowest": "#0e0e0e",
+                        "error": "#ffb4ab",
+                        "error-container": "#93000a",
+                        "on-error-container": "#ffdad6",
+                        "secondary": "#e9c176",
+                        "on-secondary": "#412d00",
+                    },
+                    fontFamily: {
+                        "headline": ["Newsreader"],
+                        "body": ["Inter"],
+                        "label": ["Space Grotesk"]
+                    },
+                    borderRadius: {"DEFAULT": "0px"},
+                },
+            },
+        }
+    </script>
     <style>
-        body { font-family: sans-serif; background-color: #1a1a1a; color: #eee; text-align: center; padding-top: 50px; margin: 0; }
-        .container { width: 800px; margin: 0 auto; background: #333; padding: 30px; border-radius: 8px; border: 2px solid #555; box-sizing: border-box; }
-        a { color: #4caf50; text-decoration: none; font-weight: bold; }
-        a:hover { text-decoration: underline; }
-        .flashes { list-style-type: none; padding: 0; margin-bottom: 20px; }
-        .flashes li { padding: 10px; border-radius: 5px; color: white; }
-        .warning { background-color: #ff9800; }
-
-        /* Board Token Styles */
-        .board-token { box-sizing: border-box; }
-        .board-token img { width: 100%; height: 100%; object-fit: contain; }
-        .framed-token { background-color: #111; border: 3px solid #e5e5e5; box-shadow: 4px 4px 0px #000; padding: 4px; }
-
-        /* HP Status Overlays */
-        .status-overlay {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 24px;
-            font-weight: bold;
-            color: white;
-            text-shadow: 2px 2px 4px #000;
-            pointer-events: none;
-            z-index: 15;
-            background: rgba(0,0,0,0.5);
+        body { background-color: #131313; color: #e5e2e1; overflow: hidden; }
+        .grain-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 9999; opacity: 0.05;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
         }
-        .status-knocked { color: #ffeb3b; }
-        .status-dead { color: #f44336; background: rgba(100,0,0,0.6); }
-        .grayscale { filter: grayscale(100%); }
-
-        .framed-player-token { 
-            border-radius: 50% !important; 
-            border: 3px solid #e5e5e5 !important; 
-            box-shadow: 2px 2px 0px #000 !important; 
-            padding: 2px !important; 
-            background-color: #111 !important; 
-            box-sizing: border-box !important; 
-            object-fit: cover !important;
-        }
-        .no-frame-player-token { 
-            border-radius: 0 !important; 
-            border: none !important; 
-            background-color: transparent !important; 
-            box-sizing: border-box !important; 
-            box-shadow: none !important;
-            padding: 0 !important;
-            object-fit: contain !important;
-        }
-
-        /* Curtain Overlay */
         #curtain-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background-color: black;
-            color: white;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 36px;
-            z-index: 9999;
-            flex-direction: column;
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: #0e0e0e; color: #e5e2e1;
+            display: flex; align-items: center; justify-content: center;
+            flex-direction: column; gap: 1rem; z-index: 9998;
+        }
+        .framed-player-token {
+            border: 3px solid #f5d41e !important; box-shadow: 2px 2px 0px #000 !important;
+            padding: 2px !important; background-color: #131313 !important;
+            box-sizing: border-box !important; object-fit: cover !important;
+        }
+        .no-frame-player-token {
+            border: none !important; background-color: transparent !important;
+            box-sizing: border-box !important; box-shadow: none !important;
+            padding: 0 !important; object-fit: contain !important;
+        }
+        .token-hp-display {
+            position: absolute; top: -50px; left: 50%; transform: translateX(-50%);
+            background: rgba(0,0,0,0.85); color: #e5e2e1; padding: 4px 8px;
+            font-size: 12px; white-space: nowrap; z-index: 20; border: 1px solid #4c4732;
+            display: flex; flex-direction: column; align-items: center;
         }
     </style>
 </head>
-<body data-session-state="{{ session_state }}">
+<body class="font-body h-screen flex flex-col overflow-hidden min-w-[1280px]" data-session-state="{{ session_state }}">
+
+    <div class="grain-overlay"></div>
     <div id="toast-container"></div>
-    <div style="text-align: right; padding: 10px; position: absolute; top: 0; right: 0; z-index: 10000;">
-        <span style="margin-right: 15px; font-weight: bold; background: rgba(0,0,0,0.5); padding: 5px 10px; border-radius: 5px;">{{ current_user.username }}</span>
-        <a href="{{ url_for('auth.logout') }}" style="color: red; background: rgba(0,0,0,0.5); padding: 5px 10px; border-radius: 5px;">Logout</a>
+
+    <!-- CURTAIN OVERLAY -->
+    <div id="curtain-overlay" data-testid="curtain-overlay" style="display: {% if game_session and (game_session.curtain_dropped or game_session.state == 'waiting') %}flex{% else %}none{% endif %};">
+        <h1 class="font-headline text-4xl uppercase tracking-widest text-primary-container">THE GM IS PREPARING</h1>
+        <p class="font-label text-sm text-outline uppercase tracking-wider">Wait in the darkness.</p>
     </div>
 
-    <div id="curtain-overlay" style="display: {% if game_session and (game_session.curtain_dropped or game_session.state == 'waiting') %}flex{% else %}none{% endif %};">
-        <h1>The GM is preparing the battlefield...</h1>
-        <p>Wait in the darkness.</p>
-    </div>
-
-    <div class="container">
-        {% with messages = get_flashed_messages(with_categories=true) %}
-          {% if messages %}
-            <ul class="flashes">
-            {% for category, message in messages %}
-              <li class="{{ category }}">{{ message }}</li>
-            {% endfor %}
-            </ul>
-          {% endif %}
-        {% endwith %}
-
-        <h1>Spectator Mode</h1>
-        <p id="spectator-msg">The battle is currently full (4 players maximum).</p>
-        <p id="dead-msg" style="display: none; color: #f44336; font-weight: bold;">Your character has fallen in battle. You are now spectating.</p>
-        <p>You are watching the battle as a spectator.</p>
-        
-        <div id="join-container" style="margin: 20px 0; display: none;">
-            <p style="color: #4caf50; font-weight: bold;">A game slot is available.</p>
-            <form action="{{ url_for('player.join_battle') }}" method="POST">
-                <button type="submit" style="padding: 10px 20px; background: #4caf50; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; font-weight: bold;">Join Battle</button>
-            </form>
+    <!-- HEADER -->
+    <header class="h-16 flex-shrink-0 bg-surface-container-lowest border-b-4 border-primary-container flex items-center justify-between px-6 z-10">
+        <div class="flex items-center gap-4">
+            <span class="font-headline text-2xl font-black uppercase text-primary-container tracking-wide">MORK BORG</span>
+            <span class="font-label text-xs text-outline uppercase tracking-widest">SPECTATOR</span>
+            <span class="font-label text-sm text-on-surface-variant">{{ current_user.username }}</span>
         </div>
-        
-        <div style="margin: 30px auto; padding: 20px; background: #222; border-radius: 5px; display: flex; flex-direction: column; align-items: center; justify-content: center; max-width: 700px; box-sizing: border-box;">
-            <h3 style="color: #888; margin-bottom: 20px;">Live Spectator View</h3>
-            
-            <!-- THE BATTLE BOARD (Read-Only) -->
-            {% if game_session and game_session.active_background %}
-            <div id="player-battle-board" style="
-                width: 640px; 
-                height: 360px; 
-                background-color: #000;
-                border: 2px solid #333;
-                position: relative;
-                overflow: hidden;
-                flex-shrink: 0;">
-                
-                <!-- Draggable Background Layer -->
-                <div id="board-background" style="
-                    position: absolute;
-                    left: {{ game_session.bg_x_pos }}%;
-                    top: {{ game_session.bg_y_pos }}%;
-                    width: {{ game_session.bg_width }}%;
-                    height: {{ game_session.bg_height }}%;
-                    z-index: 0;
-                    pointer-events: none;
-                ">
-                    <img src="{{ url_for('static', filename=game_session.active_background.image_path) }}" style="width: 100%; height: 100%; object-fit: fill;">
-                </div>
-                
-                {% for placed_creature in placed_creatures %}
-                <div class="board-token {% if placed_creature.creature.has_frame %}framed-token{% endif %}" data-token-id="{{ placed_creature.id }}" style="
-                    position: absolute;
-                    left: {{ placed_creature.x_pos }}%; 
-                    top: {{ placed_creature.y_pos }}%; 
-                    width: {{ placed_creature.width }}%; 
-                    height: {{ placed_creature.height }}%; 
-                    z-index: {{ placed_creature.z_index }}">
-                    
-                    <!-- HP Display for Players -->
-                    <div id="display-container-{{ placed_creature.id }}" data-hp-hidden="{% if placed_creature.hp_visible %}false{% else %}true{% endif %}" data-name-hidden="{% if placed_creature.name_visible %}false{% else %}true{% endif %}" style="position: absolute; top: -50px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); color: white; padding: 4px 8px; font-size: 14px; border-radius: 4px; white-space: nowrap; z-index: 20; display: flex; flex-direction: column; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.5);">
-                        <div class="creature-name-display" style="font-size: 14px; font-weight: bold; color: #fff; margin-bottom: 2px;">
-                            {% if placed_creature.name_visible %}{{ placed_creature.creature.name }}{% else %}???{% endif %}
-                        </div>
-                        <div style="font-size: 12px; color: #ccc;">
-                            HP: <span class="creature-hp-current" data-id="{{ placed_creature.id }}" data-type="creature" data-hp-type="current">{% if placed_creature.hp_visible %}{{ placed_creature.current_hp }}{% else %}??{% endif %}</span> / <span class="creature-hp-max" data-id="{{ placed_creature.id }}" data-type="creature" data-hp-type="max">{% if placed_creature.hp_visible %}{{ placed_creature.max_hp }}{% else %}??{% endif %}</span>
-                        </div>
+        <div class="flex items-center gap-3">
+            <a href="{{ url_for('player.characters') }}" class="font-label uppercase font-bold text-xs border-2 border-outline-variant text-outline px-3 py-1 hover:border-primary-container hover:text-primary-container transition-colors">
+                CHARACTER SELECT
+            </a>
+            <a href="{{ url_for('auth.logout') }}" class="font-label uppercase font-bold text-xs text-error hover:text-on-error transition-colors">LOGOUT</a>
+        </div>
+    </header>
+
+    <!-- MAIN LAYOUT (mirrors battle.html) -->
+    <main class="flex-1 min-h-0 flex flex-row overflow-hidden">
+
+        <!-- ── LEFT ZONE: board + action bar ── -->
+        <div class="flex-1 min-w-0 flex flex-col bg-surface-container-lowest">
+
+            <!-- BATTLE BOARD -->
+            <div class="flex-1 min-h-0 flex items-center justify-center overflow-hidden p-3">
+                {% if game_session and game_session.active_background %}
+                <div id="player-battle-board" style="aspect-ratio:16/9; width:100%; height:100%; max-width:100%; max-height:100%; position:relative; overflow:hidden; background:#000; border:4px solid #4c4732;">
+
+                    <div id="board-background" style="position:absolute; left:{{ game_session.bg_x_pos }}%; top:{{ game_session.bg_y_pos }}%; width:{{ game_session.bg_width }}%; height:{{ game_session.bg_height }}%; z-index:0; pointer-events:none;">
+                        <img src="{{ url_for('static', filename=game_session.active_background.image_path) }}" style="width:100%; height:100%; object-fit:fill; pointer-events:none;">
                     </div>
 
-                    <div style="position: relative; width: 100%; height: 100%;">
-                        <img src="{% if placed_creature.creature.image_path %}{{ url_for('static', filename=placed_creature.creature.image_path) }}{% else %}# {% endif %}" alt="Creature Token" 
-                             id="img-creature-{{ placed_creature.id }}" 
-                             class="creature-img-instance-{{ placed_creature.id }} {% if placed_creature.current_hp is not none and placed_creature.current_hp < 0 %}grayscale{% endif %}">
-                        
-                        <div id="overlay-creature-{{ placed_creature.id }}" 
-                             class="status-overlay creature-overlay-instance-{{ placed_creature.id }} {% if placed_creature.current_hp is not none %}{% if placed_creature.current_hp == 0 %}status-knocked{% elif placed_creature.current_hp < 0 %}status-dead{% endif %}{% endif %}" 
-                             {% if placed_creature.current_hp is none or placed_creature.current_hp > 0 %}style="display: none;"{% endif %}>
-                            {% if placed_creature.current_hp is not none %}
-                                {% if placed_creature.current_hp == 0 %}KO{% elif placed_creature.current_hp < 0 %}DEAD{% endif %}
-                            {% endif %}
+                    {% for placed_creature in placed_creatures %}
+                    <div class="board-token {% if placed_creature.creature.has_frame %}framed-token{% endif %}" data-token-id="{{ placed_creature.id }}" style="position:absolute; left:{{ placed_creature.x_pos }}%; top:{{ placed_creature.y_pos }}%; width:{{ placed_creature.width }}%; height:{{ placed_creature.height }}%; z-index:{{ placed_creature.z_index }};">
+                        <div id="display-container-{{ placed_creature.id }}" data-hp-hidden="{% if placed_creature.hp_visible %}false{% else %}true{% endif %}" data-name-hidden="{% if placed_creature.name_visible %}false{% else %}true{% endif %}" class="token-hp-display">
+                            <div class="creature-name-display" style="font-size:12px; font-weight:bold; color:#e5e2e1; margin-bottom:2px;">{% if placed_creature.name_visible %}{{ placed_creature.creature.name }}{% else %}???{% endif %}</div>
+                            <div style="font-size:11px; color:#989178;">HP: <span class="creature-hp-current" data-id="{{ placed_creature.id }}" data-type="creature" data-hp-type="current">{% if placed_creature.hp_visible %}{{ placed_creature.current_hp }}{% else %}??{% endif %}</span> / <span class="creature-hp-max" data-id="{{ placed_creature.id }}" data-type="creature" data-hp-type="max">{% if placed_creature.hp_visible %}{{ placed_creature.max_hp }}{% else %}??{% endif %}</span></div>
                         </div>
-                    </div>
-                </div>
-                {% endfor %}
-                
-                <!-- Active Player Characters -->
-                <div id="player-tokens-container">
-                {% for active_char in active_characters %}
-                <div class="board-token player-token" style="
-                    position: absolute;
-                    bottom: 5%; 
-                    left: {{ 10 + loop.index0 * 15 }}%; 
-                    width: 10%; 
-                    height: 15%; 
-                    z-index: 30;">
-                    
-                    <!-- HP Display for Players -->
-                    <div style="position: absolute; top: -25px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); color: white; padding: 2px 5px; font-size: 14px; border-radius: 3px; white-space: nowrap; z-index: 40;">
-                        HP: <span data-id="{{ active_char.id }}" data-type="character" data-hp-type="current">{{ active_char.current_hp }}</span> / <span data-id="{{ active_char.id }}" data-type="character" data-hp-type="max">{{ active_char.max_hp }}</span>
-                    </div>
-
-                    <div style="position: relative; width: 100%; height: 100%;">
-                            <img src="{% if active_char.image_path %}{{ url_for('static', filename=active_char.image_path) }}{% else %}# {% endif %}" alt="{{ active_char.name }}" 
-                                 id="img-character-{{ active_char.id }}"
-                                 class="{% if active_char.has_frame %}framed-player-token{% else %}no-frame-player-token{% endif %} {% if active_char.current_hp is not none and active_char.current_hp < 0 %}grayscale{% endif %}"
-                                 style="border-color: {% if active_char.turn_finished %}#4caf50{% else %}#f44336{% endif %} !important; width: 100%; height: 100%;">
-                            
-                            <div id="overlay-character-{{ active_char.id }}" 
-                                 class="status-overlay {% if active_char.current_hp is not none %}{% if active_char.current_hp == 0 %}status-knocked{% elif active_char.current_hp < 0 %}status-dead{% endif %}{% endif %}" 
-                                 style="display: {% if active_char.current_hp is not none and active_char.current_hp <= 0 %}flex{% else %}none{% endif %}; font-size: 14px;">
-                                {% if active_char.current_hp is not none %}
-                                    {% if active_char.current_hp == 0 %}KO{% elif active_char.current_hp < 0 %}DEAD{% endif %}
-                                {% endif %}
-                            </div>
-
-                            <div style="position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); padding: 2px 5px; border-radius: 3px; font-size: 12px; color: white; white-space: nowrap;">
-                                {{ active_char.name }}
+                        <div style="position:relative; width:100%; height:100%;">
+                            <img src="{% if placed_creature.creature.image_path %}{{ url_for('static', filename=placed_creature.creature.image_path) }}{% else %}#{% endif %}" alt="Creature Token"
+                                 id="img-creature-{{ placed_creature.id }}"
+                                 class="creature-img-instance-{{ placed_creature.id }} {% if placed_creature.current_hp is not none and placed_creature.current_hp < 0 %}grayscale{% endif %}">
+                            <div id="overlay-creature-{{ placed_creature.id }}"
+                                 class="status-overlay creature-overlay-instance-{{ placed_creature.id }} {% if placed_creature.current_hp is not none %}{% if placed_creature.current_hp == 0 %}status-knocked{% elif placed_creature.current_hp < 0 %}status-dead{% endif %}{% endif %}"
+                                 {% if placed_creature.current_hp is none or placed_creature.current_hp > 0 %}style="display:none;"{% endif %}>
+                                {% if placed_creature.current_hp is not none %}{% if placed_creature.current_hp == 0 %}KO{% elif placed_creature.current_hp < 0 %}DEAD{% endif %}{% endif %}
                             </div>
                         </div>
                     </div>
                     {% endfor %}
+
+                    <div id="player-tokens-container">
+                    {% for active_char in active_characters %}
+                    <div class="board-token player-token" style="position:absolute; bottom:5%; left:{{ 10 + loop.index0 * 15 }}%; width:10%; height:15%; z-index:30;">
+                        <div style="position:absolute; top:-25px; left:50%; transform:translateX(-50%); background:rgba(0,0,0,0.85); color:#e5e2e1; padding:2px 5px; font-size:12px; white-space:nowrap; z-index:40; border:1px solid #4c4732;">
+                            HP: <span data-id="{{ active_char.id }}" data-type="character" data-hp-type="current">{{ active_char.current_hp }}</span> / <span data-id="{{ active_char.id }}" data-type="character" data-hp-type="max">{{ active_char.max_hp }}</span>
+                        </div>
+                        <div style="position:relative; width:100%; height:100%;">
+                            <img src="{% if active_char.image_path %}{{ url_for('static', filename=active_char.image_path) }}{% else %}#{% endif %}" alt="{{ active_char.name }}"
+                                 id="img-character-{{ active_char.id }}"
+                                 class="{% if active_char.has_frame %}framed-player-token{% else %}no-frame-player-token{% endif %} {% if active_char.current_hp is not none and active_char.current_hp < 0 %}grayscale{% endif %}"
+                                 style="border-color:{% if active_char.turn_finished %}#f5d41e{% else %}#93000a{% endif %} !important; width:100%; height:100%;">
+                            <div id="overlay-character-{{ active_char.id }}"
+                                 class="status-overlay {% if active_char.current_hp is not none %}{% if active_char.current_hp == 0 %}status-knocked{% elif active_char.current_hp < 0 %}status-dead{% endif %}{% endif %}"
+                                 style="display:{% if active_char.current_hp is not none and active_char.current_hp <= 0 %}flex{% else %}none{% endif %}; font-size:14px;">
+                                {% if active_char.current_hp is not none %}{% if active_char.current_hp == 0 %}KO{% elif active_char.current_hp < 0 %}DEAD{% endif %}{% endif %}
+                            </div>
+                            <div style="position:absolute; bottom:-20px; left:50%; transform:translateX(-50%); background:rgba(0,0,0,0.85); padding:2px 5px; font-size:11px; color:#e5e2e1; white-space:nowrap; border:1px solid #4c4732;">{{ active_char.name }}</div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                    </div>
+                </div>
+
+                {% else %}
+                <div id="player-battle-board" style="aspect-ratio:16/9; width:100%; height:100%; max-width:100%; max-height:100%; background:#131313; border:4px solid #4c4732; display:flex; align-items:center; justify-content:center; position:relative;">
+                    <span class="font-headline text-2xl text-outline uppercase tracking-widest">NO ACTIVE BATTLE</span>
+                    <div id="player-tokens-container"></div>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- ACTION BAR (spectator: only Join Battle) -->
+            <div class="flex-shrink-0 h-16 bg-surface border-t-4 border-outline-variant flex items-center gap-4 px-6">
+                <div id="turn-display" class="font-headline text-lg uppercase text-outline">
+                    {% if game_session and game_session.initiative_result %}
+                    ROUND <span id="round-number">{{ game_session.current_round }}</span> — <span id="side-name" class="{% if game_session.current_side == 'party' %}text-primary-container{% else %}text-error{% endif %}">{% if game_session.current_side == 'party' %}PARTY TURN{% else %}ENEMY TURN{% endif %}</span>
+                    {% else %}
+                    SPECTATING
+                    {% endif %}
+                </div>
+
+                <!-- Flash messages for spectator status -->
+                <span id="spectator-msg" class="font-label text-xs text-outline uppercase">
+                    {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}{% for cat, msg in messages %}<span class="{% if cat == 'warning' %}text-secondary{% else %}text-error{% endif %}">{{ msg }}</span>{% endfor %}{% endif %}{% endwith %}
+                </span>
+                <span id="dead-msg" style="display:none;" class="font-label text-xs text-error uppercase">Your character has fallen. You are spectating.</span>
+
+                <!-- Join Battle (shown when slot available) -->
+                <div id="join-container" style="display:none;">
+                    <form action="{{ url_for('player.join_battle') }}" method="POST">
+                        <button type="submit"
+                                class="font-label uppercase font-bold text-sm px-6 py-2 bg-primary-container text-on-primary hover:bg-outline transition-colors">
+                            JOIN BATTLE
+                        </button>
+                    </form>
                 </div>
             </div>
-            {% else %}
-            <div style="
-                width: 640px; 
-                height: 360px; 
-                background-color: #111; 
-                border: 2px solid #333;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                color: #666;
-                margin: 0 auto;">
-                <p>No active battle or background set</p>
-            </div>
-            {% endif %}
         </div>
-        
-        <br>
-        <a href="{{ url_for('player.characters') }}">Return to Character Select</a>
-    </div>
-    
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+
+        <!-- ── RIGHT PANEL (read-only roll log) ── -->
+        <aside class="w-96 flex-shrink-0 bg-surface border-l-4 border-outline-variant flex flex-col overflow-hidden">
+
+            <!-- Initiative / Round info -->
+            <div class="flex-shrink-0 px-4 py-3 border-b-2 border-outline-variant">
+                {% if game_session and game_session.initiative_result %}
+                <div class="font-headline text-xl uppercase text-primary-container">INITIATIVE ROLLED</div>
+                <div class="font-label text-xs text-outline uppercase tracking-wide mt-1">
+                    Result: {{ game_session.initiative_result }} — Winner: <span class="text-on-surface">{{ game_session.initiative_winner|capitalize }}</span>
+                </div>
+                {% else %}
+                <div class="font-headline text-xl uppercase text-outline">SPECTATOR MODE</div>
+                <div class="font-label text-xs text-outline uppercase tracking-wide mt-1">Watching the battle...</div>
+                {% endif %}
+            </div>
+
+            <!-- Roll Panel (read-only, no roll button) -->
+            <div class="flex-shrink-0 px-4 py-3 border-b-2 border-outline-variant">
+                <div class="font-label font-bold text-xs uppercase text-outline mb-2 tracking-widest">ROLL LOG</div>
+                <div class="font-label text-xs text-outline uppercase">Spectators see all dice rolls as they happen.</div>
+            </div>
+
+            <!-- Throw Tracker (read-only) -->
+            <div class="flex-1 min-h-0 overflow-y-auto subtle-scroll p-3" id="throw-tracker"></div>
+        </aside>
+    </main>
+
     <script>
-        const socket = io({
-            reconnection: false // Requirement: Redirect to login if server is killed
-        });
+        const socket = io({ reconnection: false });
         const currentUserId = {{ current_user.id }};
-        console.log("User ID for room joining:", currentUserId);
 
         socket.on('connect', function() {
-            console.log("Connected as spectator!");
-            socket.emit('join_user_room', {user_id: currentUserId});
+            socket.emit('join_user_room', { user_id: currentUserId });
         });
 
         socket.on('disconnect', function(reason) {
-            console.log("Socket disconnected:", reason);
             if (reason === "transport close" || reason === "ping timeout") {
-                // Server likely killed or connection lost
-                console.log("Server connection lost. Showing disconnected state.");
-                // Instead of redirecting to login (impossible), show a message
-                const overlay = document.createElement('div');
-                overlay.id = 'disconnect-overlay';
-                overlay.style = 'position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); color: white; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 10001; font-family: sans-serif;';
-                overlay.innerHTML = '<h1 style="color: #f44336;">Server Stopped</h1><p>The connection to the server was lost.</p><button onclick="window.location.href=\'/login\'" style="padding: 10px 20px; background: #4caf50; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 16px;">Return to Login</button>';
-                document.body.appendChild(overlay);
+                showDisconnectOverlay();
             }
         });
 
-        // Requirement I6: Show message if they came from being dead
+        socket.onAny((event, ...args) => { console.log(`[WS] ${event}`, args); });
+
+        // Show dead message if came from dead redirect
         const urlParams = new URLSearchParams(window.location.search);
         if (urlParams.get('dead')) {
             const deadMsg = document.getElementById('dead-msg');
             if (deadMsg) deadMsg.style.display = 'block';
-            const specMsg = document.getElementById('spectator-msg');
-            if (specMsg) specMsg.style.display = 'none';
         }
-        
-        // --- GLOBAL WS DEBUGGING (O5) ---
-        socket.onAny((event, ...args) => {
-            console.log(`[WS Event] ${event}`, args);
+
+        // --- DICE ROLLED (read-only log) ---
+        const throwTracker = document.getElementById('throw-tracker');
+        socket.on('dice_rolled', function(data) {
+            if (!throwTracker) return;
+            const entry = document.createElement('div');
+            entry.style.cssText = 'margin-bottom:8px; padding-bottom:8px; border-bottom:1px solid #4c4732;';
+            if (data.is_private) {
+                entry.innerHTML = `<span style="font-weight:bold; color:#f5d41e;">${data.roller}</span> <span style="color:#989178; font-size:0.85em;">rolled some dice behind the screen...</span>`;
+            } else {
+                entry.innerHTML = `<div><span style="font-weight:bold; color:#f5d41e;">${data.roller}</span> <span style="color:#989178; font-size:0.85em;">rolled ${data.formula}</span></div><div style="color:#cfc6ac; font-style:italic; font-size:0.85em;">[${data.rolls.join(', ')}]</div><div style="font-weight:bold; font-size:1.1em; color:#e5e2e1;">Total: ${data.total}</div>`;
+            }
+            throwTracker.prepend(entry);
         });
 
-        socket.on('battle_started', function(data) {
-            console.log("Battle started event received:", data);
-            // Redirect to spectator view to see the live board
-            window.location.href = "{{ url_for('player.spectator') }}";
+        socket.on('clear_throw_tracker', function() { if (throwTracker) throwTracker.innerHTML = ''; });
+
+        // --- TURN CHANGED ---
+        socket.on('turn_changed', function(data) {
+            const roundEl = document.getElementById('round-number');
+            const sideEl = document.getElementById('side-name');
+            if (roundEl) roundEl.innerText = data.current_round;
+            if (sideEl) {
+                if (data.current_side === 'party') {
+                    sideEl.innerText = "PARTY TURN";
+                    sideEl.className = "text-primary-container";
+                } else {
+                    sideEl.innerText = "ENEMY TURN";
+                    sideEl.className = "text-error";
+                }
+            }
         });
 
-        // --- SESSION LIFECYCLE ---
-        socket.on('session_destroyed', function() {
-            window.location.href = "{{ url_for('player.characters') }}";
-        });
-
+        // --- PLAYERS UPDATED ---
         socket.on('players_updated', function(data) {
-            console.log("Players updated event received:", data);
             const joinContainer = document.getElementById('join-container');
-            const msg = document.getElementById('spectator-msg');
-            
-            // Update Battle Board if it exists
+
+            // Update board tokens
             const container = document.getElementById('player-tokens-container');
             if (container && data.players) {
                 container.innerHTML = '';
                 data.players.forEach(function(char, index) {
                     const leftPos = 10 + index * 15;
-                    const turnBorderColor = char.turn_finished ? '#4caf50' : '#f44336';
+                    const turnBorderColor = char.turn_finished ? '#f5d41e' : '#93000a';
                     const frameClass = char.has_frame ? 'framed-player-token' : 'no-frame-player-token';
-                    const inlineStyle = char.has_frame ? `border-color: ${turnBorderColor} !important; border-style: solid !important; border-width: 3px !important;` : 'border: none !important;';
-
-                    const tokenHtml = `
-                    <div class="board-token player-token" style="
-                        position: absolute;
-                        bottom: 5%; 
-                        left: ${leftPos}%; 
-                        width: 10%; 
-                        height: 15%; 
-                        z-index: 30;">
-                        
-                        <div style="position: absolute; top: -25px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); color: white; padding: 2px 5px; font-size: 14px; border-radius: 3px; white-space: nowrap; z-index: 40;">
+                    const inlineStyle = char.has_frame ? `border-color:${turnBorderColor} !important; border-style:solid !important; border-width:3px !important;` : 'border:none !important;';
+                    const imgHtml = char.image_path
+                        ? `<img src="/static/${char.image_path}" alt="${char.name}" id="img-character-${char.id}" class="${frameClass} ${char.current_hp < 0 ? 'grayscale' : ''}" style="${inlineStyle} width:100%; height:100%;">`
+                        : `<div id="img-character-${char.id}" style="width:100%; height:100%; background:#131313; border:2px solid ${turnBorderColor}; display:flex; align-items:center; justify-content:center; font-size:12px; color:#e5e2e1;">${char.name.substring(0,3)}</div>`;
+                    container.insertAdjacentHTML('beforeend', `
+                    <div class="board-token player-token" style="position:absolute; bottom:5%; left:${leftPos}%; width:10%; height:15%; z-index:30;">
+                        <div style="position:absolute; top:-25px; left:50%; transform:translateX(-50%); background:rgba(0,0,0,0.85); color:#e5e2e1; padding:2px 5px; font-size:12px; white-space:nowrap; z-index:40; border:1px solid #4c4732;">
                             HP: <span data-id="${char.id}" data-type="character" data-hp-type="current">${char.current_hp}</span> / <span data-id="${char.id}" data-type="character" data-hp-type="max">${char.max_hp}</span>
                         </div>
-
-                        <div style="position: relative; width: 100%; height: 100%;">
-                            ${char.image_path ? `<img src="/static/${char.image_path}" alt="${char.name}" id="img-character-${char.id}" class="${frameClass} ${char.current_hp < 0 ? 'grayscale' : ''}" style="${inlineStyle} width: 100%; height: 100%;">` : `<div id="img-character-${char.id}" style="width: 100%; height: 100%; background: #333; border: 2px solid ${turnBorderColor}; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; color: white;">${char.name.substring(0,3)}</div>`}
-                            
-                            <div id="overlay-character-${char.id}" 
-                                 class="status-overlay ${char.current_hp === 0 ? 'status-knocked' : (char.current_hp < 0 ? 'status-dead' : '')}" 
-                                 style="display: ${char.current_hp <= 0 ? 'flex' : 'none'}; font-size: 14px;">
-                                ${char.current_hp === 0 ? 'KO' : (char.current_hp < 0 ? 'DEAD' : '')}
-                            </div>
-
-                            <div style="position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); padding: 2px 5px; border-radius: 3px; font-size: 12px; color: white; white-space: nowrap;">
-                                ${char.name}
-                            </div>
+                        <div style="position:relative; width:100%; height:100%;">
+                            ${imgHtml}
+                            <div id="overlay-character-${char.id}" class="status-overlay ${char.current_hp === 0 ? 'status-knocked' : (char.current_hp < 0 ? 'status-dead' : '')}" style="display:${char.current_hp <= 0 ? 'flex' : 'none'}; font-size:14px;">${char.current_hp === 0 ? 'KO' : (char.current_hp < 0 ? 'DEAD' : '')}</div>
+                            <div style="position:absolute; bottom:-20px; left:50%; transform:translateX(-50%); background:rgba(0,0,0,0.85); padding:2px 5px; font-size:11px; color:#e5e2e1; white-space:nowrap; border:1px solid #4c4732;">${char.name}</div>
                         </div>
-                    </div>`;
-                    container.insertAdjacentHTML('beforeend', tokenHtml);
+                    </div>`);
                 });
             }
 
-            // If slots < 4 and user is NOT already a player
-            if (data.players.length < 4) {
-                joinContainer.style.display = 'block';
-                msg.innerText = "A game slot is available.";
-            } else {
-                joinContainer.style.display = 'none';
-                msg.innerText = "The battle is currently full (4 players maximum).";
+            // Show/hide Join Battle button
+            if (joinContainer) {
+                joinContainer.style.display = data.players.length < 4 ? 'block' : 'none';
             }
         });
 
+        // --- TOKEN / BACKGROUND SYNC ---
         socket.on('token_updated', function(data) {
-            const token = document.querySelector(`.board-token[data-token-id="${data.token_id}"]`);
-            if (token) {
-                token.style.left = `${data.x_pos}%`;
-                token.style.top = `${data.y_pos}%`;
-                token.style.width = `${data.width}%`;
-                token.style.height = `${data.height}%`;
-                token.style.zIndex = data.z_index;
-            }
+            const t = document.querySelector(`.board-token[data-token-id="${data.token_id}"]`);
+            if (t) { t.style.left = `${data.x_pos}%`; t.style.top = `${data.y_pos}%`; t.style.width = `${data.width}%`; t.style.height = `${data.height}%`; t.style.zIndex = data.z_index; }
+        });
+
+        socket.on('token_removed', function(data) {
+            const t = document.querySelector(`.board-token[data-token-id="${data.token_id}"]`);
+            if (t) t.remove();
         });
 
         socket.on('token_added', function(data) {
-            console.log("Token added event received:", data);
             const board = document.getElementById('player-battle-board');
             if (!board) return;
-
             const frameClass = data.has_frame ? 'framed-token' : '';
             const grayscaleClass = (data.current_hp !== null && data.current_hp < 0) ? 'grayscale' : '';
-            const statusKO = (data.current_hp === 0) ? 'status-knocked' : '';
-            const statusDead = (data.current_hp !== null && data.current_hp < 0) ? 'status-dead' : '';
-            const overlayText = (data.current_hp === 0) ? 'KO' : (data.current_hp < 0 ? 'DEAD' : '');
+            const statusClass = data.current_hp === 0 ? 'status-knocked' : (data.current_hp !== null && data.current_hp < 0 ? 'status-dead' : '');
+            const overlayText = data.current_hp === 0 ? 'KO' : (data.current_hp < 0 ? 'DEAD' : '');
             const overlayDisplay = (data.current_hp !== null && data.current_hp <= 0) ? 'flex' : 'none';
-
-            const tokenHtml = `
-                <div class="board-token ${frameClass}" data-token-id="${data.token_id}" style="
-                    position: absolute;
-                    left: ${data.x_pos}%; 
-                    top: ${data.y_pos}%; 
-                    width: ${data.width}%; 
-                    height: ${data.height}%; 
-                    z-index: ${data.z_index}">
-                    
-                    <div id="display-container-${data.token_id}" data-hp-hidden="${!data.hp_visible}" data-name-hidden="${!data.name_visible}" style="position: absolute; top: -50px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); color: white; padding: 4px 8px; font-size: 14px; border-radius: 4px; white-space: nowrap; z-index: 20; display: flex; flex-direction: column; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.5);">
-                        <div class="creature-name-display" style="font-size: 14px; font-weight: bold; color: #fff; margin-bottom: 2px;">
-                            ${data.name_visible ? data.name : '???'}
-                        </div>
-                        <div style="font-size: 12px; color: #ccc;">
-                            HP: <span class="creature-hp-current" data-id="${data.creature_id}" data-type="creature" data-hp-type="current">${data.hp_visible ? data.current_hp : '??'}</span> / <span class="creature-hp-max" data-id="${data.creature_id}" data-type="creature" data-hp-type="max">${data.hp_visible ? data.max_hp : '??'}</span>
-                        </div>
-                    </div>
-
-                    <div style="position: relative; width: 100%; height: 100%;">
-                        <img src="${data.image_path ? '/static/' + data.image_path : '#'}" alt="Creature Token" 
-                             id="img-creature-${data.token_id}" 
-                             class="creature-img-instance-${data.creature_id} ${grayscaleClass}">
-                        
-                        <div id="overlay-creature-${data.token_id}" 
-                             class="status-overlay creature-overlay-instance-${data.creature_id} ${statusKO} ${statusDead}" 
-                             style="display: ${overlayDisplay};">
-                            ${overlayText}
-                        </div>
-                    </div>
-                </div>`;
-            
-            const playerContainer = document.getElementById('player-tokens-container');
-            if (playerContainer) {
-                playerContainer.insertAdjacentHTML('beforebegin', tokenHtml);
-            } else {
-                board.insertAdjacentHTML('beforeend', tokenHtml);
-            }
+            const tokenHtml = `<div class="board-token ${frameClass}" data-token-id="${data.token_id}" style="position:absolute; left:${data.x_pos}%; top:${data.y_pos}%; width:${data.width}%; height:${data.height}%; z-index:${data.z_index};">
+                <div id="display-container-${data.token_id}" data-hp-hidden="${!data.hp_visible}" data-name-hidden="${!data.name_visible}" class="token-hp-display">
+                    <div class="creature-name-display" style="font-size:12px; font-weight:bold; color:#e5e2e1; margin-bottom:2px;">${data.name_visible ? data.name : '???'}</div>
+                    <div style="font-size:11px; color:#989178;">HP: <span class="creature-hp-current" data-id="${data.creature_id}" data-type="creature" data-hp-type="current">${data.hp_visible ? data.current_hp : '??'}</span> / <span class="creature-hp-max" data-id="${data.creature_id}" data-type="creature" data-hp-type="max">${data.hp_visible ? data.max_hp : '??'}</span></div>
+                </div>
+                <div style="position:relative; width:100%; height:100%;">
+                    <img src="${data.image_path ? '/static/' + data.image_path : '#'}" alt="Creature Token" id="img-creature-${data.token_id}" class="creature-img-instance-${data.creature_id} ${grayscaleClass}">
+                    <div id="overlay-creature-${data.token_id}" class="status-overlay ${statusClass}" style="display:${overlayDisplay};">${overlayText}</div>
+                </div>
+            </div>`;
+            const pc = document.getElementById('player-tokens-container');
+            if (pc) pc.insertAdjacentHTML('beforebegin', tokenHtml);
+            else board.insertAdjacentHTML('beforeend', tokenHtml);
         });
 
         socket.on('background_updated', function(data) {
             const bg = document.getElementById('board-background');
-            if (bg) {
-                bg.style.left = `${data.x_pos}%`;
-                bg.style.top = `${data.y_pos}%`;
-                bg.style.width = `${data.width}%`;
-                bg.style.height = `${data.height}%`;
-            }
+            if (bg) { bg.style.left = `${data.x_pos}%`; bg.style.top = `${data.y_pos}%`; bg.style.width = `${data.width}%`; bg.style.height = `${data.height}%`; }
         });
 
+        // --- HP / VISIBILITY SYNC ---
         socket.on('hp_updated', function(data) {
-            console.log("HP updated event received:", data);
-            // Update all matching current HP elements
-            const currentHpEls = document.querySelectorAll(`.creature-hp-current[data-id="${data.id}"][data-type="${data.type}"], span[data-id="${data.id}"][data-type="${data.type}"][data-hp-type="current"]`);
-            currentHpEls.forEach(el => {
-                if (data.current_hp !== null) {
-                    el.innerText = data.current_hp;
-                }
-            });
-            
-            // Update all matching max HP elements
-            const maxHpEls = document.querySelectorAll(`.creature-hp-max[data-id="${data.id}"][data-type="${data.type}"], span[data-id="${data.id}"][data-type="${data.type}"][data-hp-type="max"]`);
-            maxHpEls.forEach(el => {
-                if (data.max_hp !== null) {
-                    el.innerText = data.max_hp;
-                }
-            });
-
-            // Handle Status Overlays for Spectators
+            document.querySelectorAll(`.creature-hp-current[data-id="${data.id}"][data-type="${data.type}"], span[data-id="${data.id}"][data-type="${data.type}"][data-hp-type="current"]`).forEach(el => { if (data.current_hp !== null) el.innerText = data.current_hp; });
+            document.querySelectorAll(`.creature-hp-max[data-id="${data.id}"][data-type="${data.type}"], span[data-id="${data.id}"][data-type="${data.type}"][data-hp-type="max"]`).forEach(el => { if (data.max_hp !== null) el.innerText = data.max_hp; });
             if (data.current_hp !== null) {
                 const overlay = document.getElementById(`overlay-${data.type}-${data.id}`);
                 const img = document.getElementById(`img-${data.type}-${data.id}`);
-                
-                console.log(`Updating overlay for ${data.type}-${data.id}, HP: ${data.current_hp}`);
                 if (overlay && img) {
-                    if (data.current_hp < 0) {
-                        overlay.style.display = "flex";
-                        overlay.className = "status-overlay status-dead";
-                        overlay.innerText = "DEAD";
-                        img.classList.add("grayscale");
-                    } else if (data.current_hp === 0) {
-                        overlay.style.display = "flex";
-                        overlay.className = "status-overlay status-knocked";
-                        overlay.innerText = "KO";
-                        img.classList.remove("grayscale");
-                    } else {
-                        overlay.style.display = "none";
-                        img.classList.remove("grayscale");
-                    }
-                } else {
-                    console.warn(`Overlay or image not found for ${data.type}-${data.id}`);
+                    if (data.current_hp < 0) { overlay.style.display = "flex"; overlay.className = "status-overlay status-dead"; overlay.innerText = "DEAD"; img.classList.add("grayscale"); }
+                    else if (data.current_hp === 0) { overlay.style.display = "flex"; overlay.className = "status-overlay status-knocked"; overlay.innerText = "KO"; img.classList.remove("grayscale"); }
+                    else { overlay.style.display = "none"; img.classList.remove("grayscale"); }
                 }
             }
         });
 
         socket.on('hp_visibility_toggled', function(data) {
-            console.log("HP visibility toggled event received:", data);
-            const displayDiv = document.getElementById(`display-container-${data.token_id}`);
-            if (displayDiv) {
-                displayDiv.setAttribute('data-hp-hidden', !data.hp_visible);
-                const currentSpan = displayDiv.querySelector('.creature-hp-current');
-                const maxSpan = displayDiv.querySelector('.creature-hp-max');
-                if (currentSpan && maxSpan) {
-                    if (data.hp_visible) {
-                        currentSpan.innerText = data.current_hp;
-                        maxSpan.innerText = data.max_hp;
-                    } else {
-                        currentSpan.innerText = '??';
-                        maxSpan.innerText = '??';
-                    }
-                }
+            const div = document.getElementById(`display-container-${data.token_id}`);
+            if (div) {
+                div.setAttribute('data-hp-hidden', !data.hp_visible);
+                const cur = div.querySelector('.creature-hp-current'), max = div.querySelector('.creature-hp-max');
+                if (cur && max) { cur.innerText = data.hp_visible ? data.current_hp : '??'; max.innerText = data.hp_visible ? data.max_hp : '??'; }
             }
         });
 
         socket.on('name_visibility_toggled', function(data) {
-            console.log("Name visibility toggled event received:", data);
-            const displayDiv = document.getElementById(`display-container-${data.token_id}`);
-            if (displayDiv) {
-                displayDiv.setAttribute('data-name-hidden', !data.name_visible);
-                const nameDiv = displayDiv.querySelector('.creature-name-display');
-                if (nameDiv) {
-                    if (data.name_visible) {
-                        nameDiv.innerText = data.name;
-                    } else {
-                        nameDiv.innerText = '???';
-                    }
-                }
+            const div = document.getElementById(`display-container-${data.token_id}`);
+            if (div) {
+                div.setAttribute('data-name-hidden', !data.name_visible);
+                const nameDiv = div.querySelector('.creature-name-display');
+                if (nameDiv) nameDiv.innerText = data.name_visible ? data.name : '???';
             }
         });
 
+        // --- SESSION LIFECYCLE ---
+        socket.on('battle_started', function() { window.location.href = "{{ url_for('player.spectator') }}"; });
+        socket.on('session_destroyed', function() { window.location.href = "{{ url_for('player.characters') }}"; });
+        socket.on('kicked_from_battle', function() { window.location.href = "{{ url_for('player.characters') }}?kicked=true"; });
+
         socket.on('promoted_to_player', function() {
-            showToast("The GM has promoted you to a player! Redirecting to battle...", "success");
-            // Requirement 3.1 & 3.2: 
-            // If they have a character selected, they should be redirected to battle/lobby.
-            // If they don't, they will be redirected to character select via join_battle.
-            
-            // We can just use the join_battle route which now handles the fork logic.
+            showToast("You have been promoted to a player! Redirecting...", "success");
             setTimeout(() => {
                 const form = document.createElement('form');
                 form.method = 'POST';
@@ -509,30 +397,9 @@
             }, 2000);
         });
 
-        // --- CURTAIN LOGIC ---
         socket.on('curtain_toggled', function(data) {
             const curtain = document.getElementById('curtain-overlay');
-            if (curtain) {
-                if (!data.curtain_dropped) {
-                    // When the curtain is raised, reload the page to fetch all newly added tokens and positions
-                    window.location.reload();
-                } else {
-                    // If dropping the curtain, show it immediately
-                    curtain.style.display = 'flex';
-                }
-            }
-        });
-
-        socket.on('promoted_to_player', function() {
-        console.log("Promoted to player by GM.");
-        window.location.href = "{{ url_for('player.lobby') }}";
-    });
-
-    socket.on('kicked_from_battle', function() {
-            // This event is sent to the user room, so any page they are on will receive it.
-            // If they are already a spectator, maybe they were kicked from the session entirely?
-            // For now, let's just redirect to characters.
-            window.location.href = "{{ url_for('player.characters') }}?kicked=true";
+            if (curtain) { if (!data.curtain_dropped) window.location.reload(); else curtain.style.display = 'flex'; }
         });
     </script>
 </body>

@@ -112,8 +112,8 @@ def place_creature(creature_id):
         width=10.0,
         height=15.0,
         z_index=1,
-        current_hp=template.max_hp, # Initialize from template
-        max_hp=template.max_hp      # Initialize from template
+        current_hp=template.current_hp if template.current_hp is not None else template.max_hp,
+        max_hp=template.max_hp
     )
     db.session.add(placed_creature)
     db.session.commit()

@@ -16,7 +16,7 @@ SG-2 ✅  SG-3 ✅  SG-4 ✅     (auth screens — DONE)
 SG-5 ✅ → SG-6 ✅              (character/lobby — DONE)
 SG-7 ✅ (13 stories)           (dashboard — ALL DONE, moved to requirements-done.md)
 SG-8-PRE ✅ (5 parallel investigations complete — see requirements-done.md §8)
-SG-8a [ ] → SG-8b [ ] → SG-8c [ ] → SG-8d [ ] → SG-8e [ ] → SG-8f [ ]  (battle restructure)
+SG-8a ✅ → SG-8b ✅ → SG-8c ✅ → SG-8d ✅ → SG-8e ✅ → SG-8f ✅  (battle restructure — DONE)
 SG-9.1 [ ]  SG-9.2 [ ]  SG-9.3 [ ]  (foundation-only, parallel)
 ```
 
@@ -109,7 +109,7 @@ All investigation stories have been audited and validated. See `requirements-don
 
 ---
 
-#### [SG-8b] Restructure battle.html Layout (Flex-Row) — [ ]
+#### [SG-8b] Restructure battle.html Layout (Flex-Row) — [✅]
 
 **Objective:** Replace centered/stacked layout with full-height flex-row layout.
 
@@ -145,7 +145,7 @@ All investigation stories have been audited and validated. See `requirements-don
 
 ---
 
-#### [SG-8c] Restructure spectator.html Layout (Mirror Player View) — [ ]
+#### [SG-8c] Restructure spectator.html Layout (Mirror Player View) — [✅]
 
 **Objective:** Apply identical layout to spectator view with player-specific action buttons replaced by "Join Battle" button.
 
@@ -191,7 +191,7 @@ All investigation stories have been audited and validated. See `requirements-don
 
 ---
 
-#### [SG-8d] Replace Hardcoded Colors with Design Tokens — [ ]
+#### [SG-8d] Replace Hardcoded Colors with Design Tokens — [✅]
 
 **Objective:** Replace `#4caf50`, `#f44336`, `#333` with Sulphur & Sinew tokens.
 
@@ -217,7 +217,7 @@ All investigation stories have been audited and validated. See `requirements-don
 
 ---
 
-#### [SG-8e] Replace Border-Radius with 0px — [ ]
+#### [SG-8e] Replace Border-Radius with 0px — [✅]
 
 **Objective:** Remove all rounded corners; enforce RULE-04 (border-radius: 0px) everywhere.
 
@@ -243,7 +243,7 @@ All investigation stories have been audited and validated. See `requirements-don
 
 ---
 
-#### [SG-8f] Battle View Integration & Regression Testing — [ ]
+#### [SG-8f] Battle View Integration & Regression Testing — [✅]
 
 **Objective:** Comprehensive testing and final QA before marking SG-8 complete.
 
