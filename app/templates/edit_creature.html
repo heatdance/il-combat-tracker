@@ -1,93 +1,161 @@
 <!DOCTYPE html>
-<html>
+<html class="dark" lang="en">
 <head>
-    <title>Edit Creature Template</title>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Combat Tracker - Edit Creature Template</title>
+    <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&family=Inter:wght@400;700;900&family=Space+Grotesk:wght@300;700&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/ui.css') }}">
+    <script src="{{ url_for('static', filename='js/ui_utils.js') }}"></script>
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "outline": "#989178",
+                        "outline-variant": "#4c4732",
+                        "surface": "#131313",
+                        "surface-container": "#20201f",
+                        "surface-container-low": "#1c1b1b",
+                        "surface-container-high": "#2a2a2a",
+                        "surface-container-highest": "#353535",
+                        "surface-container-lowest": "#0e0e0e",
+                        "on-surface": "#e5e2e1",
+                        "on-surface-variant": "#cfc6ac",
+                        "primary-container": "#f5d41e",
+                        "on-primary": "#393000",
+                        "secondary": "#e9c176",
+                        "error": "#ffb4ab",
+                        "error-container": "#93000a",
+                        "on-error-container": "#ffdad6",
+                        "on-error": "#690005",
+                    },
+                    fontFamily: {
+                        "headline": ["Newsreader"],
+                        "body": ["Inter"],
+                        "label": ["Space Grotesk"]
+                    },
+                    borderRadius: {"DEFAULT": "0px"},
+                }
+            }
+        }
+    </script>
     <style>
-        .cropper-container { max-width: 500px; margin-top: 10px; }
+        .grain { position: fixed; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:9999; opacity:0.05; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+        .material-symbols-outlined { font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24; }
+        .cropper-container { max-width: 100%; margin-top: 10px; }
         #image-to-crop { max-width: 100%; display: block; }
-        .preview-container { margin-top: 10px; }
-        .token-preview {
-            width: 100px; height: 100px;
-            overflow: hidden;
-            border: none;
-            background: transparent;
-        }
-        .token-preview.framed { 
-            border: 3px solid #e5e5e5;
-            background: #111;
-            box-shadow: 2px 2px 0px #000;
-        }
+        .token-preview { width: 80px; height: 80px; overflow: hidden; background: transparent; }
+        .token-preview.framed { border: 3px solid #f5d41e; background: #111; box-shadow: 2px 2px 0px #000; }
         .token-preview img { width: 100%; height: 100%; object-fit: cover; }
     </style>
 </head>
-<body data-session-state="{{ session_state }}">
-    {% with messages = get_flashed_messages(with_categories=true) %}
-      {% if messages %}
-        <ul class="flashes">
-        {% for category, message in messages %}
-          <li class="{{ category }}" style="color: {% if category == 'error' %}red{% else %}green{% endif %};">{{ message }}</li>
-        {% endfor %}
-        </ul>
-      {% endif %}
-    {% endwith %}
-    <h1>Edit Creature Template: {{ creature.name }}</h1>
-    
-    {% if creature.image_path %}
-        <div style="margin-bottom: 20px;">
-            <p>Current Portrait:</p>
-            <img src="{{ url_for('static', filename=creature.image_path) }}" alt="Current Portrait" width="150" style="border: 2px solid #333;">
+<body class="bg-surface-container-lowest text-on-surface font-body selection:bg-primary-container selection:text-on-primary min-w-[1024px] h-screen flex flex-col overflow-hidden" data-session-state="{{ session_state }}">
+    <div class="grain"></div>
+    <div id="toast-container"></div>
+
+    <header class="flex-shrink-0 z-50 flex justify-between items-center px-6 h-16 bg-primary-container border-b-4 border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
+        <span class="font-headline uppercase tracking-tighter font-black text-2xl text-surface italic">EDIT CREATURE</span>
+        <div class="flex items-center gap-6">
+            <span class="font-label text-sm font-bold tracking-widest text-surface uppercase">{{ current_user.username }}</span>
+            <a href="{{ url_for('auth.logout') }}" class="font-label uppercase font-bold text-sm text-surface hover:text-surface-container-lowest transition-colors">LOGOUT</a>
         </div>
-    {% endif %}
+    </header>
 
-    <form id="edit-form" method="POST" action="{{ url_for('gm.edit_creature', creature_id=creature.id) }}" enctype="multipart/form-data">
-        <!-- Hidden fields for crop data -->
-        <input type="hidden" name="crop_x" id="crop_x" value="{{ creature.crop_x }}">
-        <input type="hidden" name="crop_y" id="crop_y" value="{{ creature.crop_y }}">
-        <input type="hidden" name="crop_w" id="crop_w" value="{{ creature.crop_w }}">
-        <input type="hidden" name="crop_h" id="crop_h" value="{{ creature.crop_h }}">
+    <main class="flex-1 overflow-auto flex items-start justify-center px-8 py-8">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% set category, message = messages|last %}
+            <div class="fixed top-20 left-1/2 -translate-x-1/2 z-40 {% if category == 'error' %}bg-error-container border-l-4 border-error text-error{% else %}bg-surface-container border-l-4 border-primary-container text-primary-container{% endif %} px-6 py-3 font-label text-xs font-bold uppercase tracking-widest max-w-lg text-center">{{ message }}</div>
+          {% endif %}
+        {% endwith %}
 
-        <p>
-            <label>Name:</label><br>
-            <input type="text" name="name" value="{{ creature.name }}" required>
-        </p>
-        <p>
-            <label>Max HP:</label><br>
-            <input type="number" name="max_hp" value="{{ creature.max_hp }}" required>
-        </p>
-        <p>
-            <label>Current HP:</label><br>
-            <input type="number" name="current_hp" value="{{ creature.current_hp }}" required>
-        </p>
-        <p>
-            <label>Update Portrait:</label><br>
-            <input type="file" name="portrait" id="portrait-input" accept="image/*">
-        </p>
-        
-        <div id="cropper-wrapper" style="display: none;">
-            <div class="cropper-container">
-                <img id="image-to-crop">
-            </div>
-            <div class="preview-container">
-                <p>Preview:</p>
-                <div id="preview-box" class="token-preview {% if creature.has_frame %}framed{% endif %}">
-                    <img id="preview-img">
+        <div class="w-full max-w-md">
+            <div class="bg-surface border-2 border-outline-variant p-8" style="box-shadow: 4px 4px 0 0 #000;">
+                <h2 class="font-headline text-3xl font-black italic uppercase tracking-tighter text-on-surface mb-1">{{ creature.name }}</h2>
+                <p class="font-label text-xs uppercase tracking-widest text-outline mb-6">Creature template</p>
+
+                {% if creature.image_path %}
+                <div class="mb-6 flex items-center gap-4">
+                    <div class="w-20 h-20 border-2 border-outline-variant overflow-hidden flex-shrink-0">
+                        <img src="{{ url_for('static', filename=creature.image_path) }}" alt="Current portrait" class="w-full h-full object-cover">
+                    </div>
+                    <p class="font-label text-xs text-outline uppercase tracking-widest">Current portrait</p>
                 </div>
+                {% endif %}
+
+                <form id="edit-form" method="POST" action="{{ url_for('gm.edit_creature', creature_id=creature.id) }}" enctype="multipart/form-data" class="flex flex-col gap-5" data-testid="edit-creature-form">
+                    <input type="hidden" name="crop_x" id="crop_x" value="{{ creature.crop_x }}">
+                    <input type="hidden" name="crop_y" id="crop_y" value="{{ creature.crop_y }}">
+                    <input type="hidden" name="crop_w" id="crop_w" value="{{ creature.crop_w }}">
+                    <input type="hidden" name="crop_h" id="crop_h" value="{{ creature.crop_h }}">
+
+                    <div class="flex flex-col gap-1">
+                        <label class="font-label text-xs font-bold uppercase tracking-widest text-outline">Name</label>
+                        <input type="text" name="name" value="{{ creature.name }}" required
+                               class="bg-transparent border-0 border-b-2 border-outline text-on-surface text-base py-2 px-0 focus:border-primary-container focus:ring-0 focus:outline-none font-body transition-colors">
+                    </div>
+
+                    <div class="flex flex-col gap-1">
+                        <label class="font-label text-xs font-bold uppercase tracking-widest text-outline">Max HP</label>
+                        <input type="number" name="max_hp" value="{{ creature.max_hp }}" required
+                               class="bg-transparent border-0 border-b-2 border-outline text-on-surface text-base py-2 px-0 focus:border-primary-container focus:ring-0 focus:outline-none font-body transition-colors">
+                    </div>
+
+                    <div class="flex flex-col gap-1">
+                        <label class="font-label text-xs font-bold uppercase tracking-widest text-outline">Current HP</label>
+                        <input type="number" name="current_hp" value="{{ creature.current_hp }}" required
+                               class="bg-transparent border-0 border-b-2 border-outline text-on-surface text-base py-2 px-0 focus:border-primary-container focus:ring-0 focus:outline-none font-body transition-colors">
+                    </div>
+
+                    <label class="flex items-center gap-3 cursor-pointer group">
+                        <input type="checkbox" name="has_frame" id="has-frame-checkbox" {% if creature.has_frame %}checked{% endif %}
+                               class="bg-surface-container-highest border-outline text-primary-container focus:ring-primary-container w-4 h-4">
+                        <span class="font-label text-xs uppercase tracking-widest text-on-surface-variant group-hover:text-on-surface transition-colors">Use stylized frame</span>
+                    </label>
+
+                    <div class="flex flex-col gap-2">
+                        <label class="font-label text-xs font-bold uppercase tracking-widest text-outline">Update portrait</label>
+                        <label class="border border-dashed border-outline p-4 text-center text-xs text-outline uppercase cursor-pointer hover:bg-surface-container transition-colors">
+                            <input type="file" name="portrait" id="portrait-input" accept="image/*" class="hidden">
+                            [ Upload new image ]
+                        </label>
+                    </div>
+
+                    <div id="cropper-wrapper" style="display: none;">
+                        <div class="cropper-container">
+                            <img id="image-to-crop" alt="">
+                        </div>
+                        <div class="mt-3">
+                            <p class="font-label text-xs uppercase text-outline mb-2">Preview</p>
+                            <div id="preview-box" class="token-preview {% if creature.has_frame %}framed{% endif %}">
+                                <img id="preview-img" alt="">
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit"
+                            class="mt-2 bg-primary-container text-on-primary font-headline text-2xl font-black uppercase py-4 hover:bg-white transition-colors active:translate-y-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-container"
+                            style="box-shadow: 4px 4px 0 0 #000;">
+                        Save changes
+                    </button>
+                </form>
             </div>
         </div>
+    </main>
 
-        <p>
-            <label>
-                <input type="checkbox" name="has_frame" id="has-frame-checkbox" {% if creature.has_frame %}checked{% endif %}>
-                Add stylized frame
-            </label>
-        </p>
-        <button type="submit">Save Changes</button>
-    </form>
-    <br>
-    <a href="{{ url_for('gm.dashboard') }}">Cancel</a>
+    <footer class="flex-shrink-0 h-16 bg-surface-container-lowest border-t-2 border-outline/20 flex items-center justify-between px-8 z-50">
+        <a href="{{ url_for('gm.dashboard') }}"
+           class="font-label uppercase font-bold text-sm text-outline hover:text-primary-container transition-colors flex items-center gap-2">
+            <span class="material-symbols-outlined text-sm">arrow_back</span>
+            Back to dashboard
+        </a>
+    </footer>
 
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
     <script>
         const portraitInput = document.getElementById('portrait-input');
         const cropperWrapper = document.getElementById('cropper-wrapper');
@@ -95,7 +163,7 @@
         const previewImg = document.getElementById('preview-img');
         const previewBox = document.getElementById('preview-box');
         const hasFrameCheckbox = document.getElementById('has-frame-checkbox');
-        
+
         const cropX = document.getElementById('crop_x');
         const cropY = document.getElementById('crop_y');
         const cropW = document.getElementById('crop_w');
@@ -118,21 +186,20 @@
                 reader.onload = function(event) {
                     cropperWrapper.style.display = 'block';
                     imageToCrop.src = event.target.result;
-                    
+
                     if (cropper) {
                         cropper.destroy();
                     }
-                    
+
                     cropper = new Cropper(imageToCrop, {
-                        aspectRatio: NaN, // Allow free resizing for creatures
+                        aspectRatio: NaN,
                         viewMode: 1,
                         crop(event) {
                             cropX.value = event.detail.x;
                             cropY.value = event.detail.y;
                             cropW.value = event.detail.width;
                             cropH.value = event.detail.height;
-                            
-                            // Update preview
+
                             const canvas = cropper.getCroppedCanvas({
                                 width: 200,
                                 height: 200

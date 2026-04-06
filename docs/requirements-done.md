@@ -187,6 +187,7 @@
 - [x] Right panel: CREATURES / BACKGROUNDS tabbed; tab state persisted via `sessionStorage`.
 - [x] `isCurtainDropped()` case-insensitive; HP/Name token colors updated to design tokens.
 - [x] `create_character.html` and `edit_character.html`: full Sulphur & Sinew shell applied.
+- [x] `edit_creature.html`: full Sulphur & Sinew shell (header, grain, form card, portrait preview, cropper with free aspect for creatures); `data-testid="edit-creature-form"`; flash single-message; footer to dashboard.
 - [x] Round counter updated immediately from `end_turn` fetch response; socket `turn_changed` confirms for all clients.
 
 ### SG-8 — Battle & Spectator View Restructure ✅
@@ -204,9 +205,10 @@
 
 ### SG-9 — Remaining Foundation Screens ✅
 
-**Files:** `app/templates/error.html`
+**Files:** `app/templates/error.html`, `app/templates/edit_creature.html`
 
 - [x] Error page: Tailwind shell, grain overlay, error banner (`bg-error-container border-l-4 border-error`), countdown for 429, "Return to Safety" button. All Jinja2 variables preserved.
+- [x] Edit creature template: same shell as edit character; `aspectRatio: NaN` cropper preserved for creature tokens.
 
 ---
 
