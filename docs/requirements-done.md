@@ -168,13 +168,13 @@
 - [x] Dead characters shown grayscale with DEAD overlay; SELECT/EDIT/DELETE buttons retained.
 - [x] Flash messages capped to 1 (most recent only) to prevent scroll.
 - [x] Bug fixes: logout contrast, portrait overflow, adaptive layout, HP editability, CREATE card position, DEAD text contrast.
-- [x] **KI-09 resolved:** Portrait no longer shifts after character edit — portraits use absolute fill (`inset: 0`) with `object-position: center`; cards use `min-w-0`; `main` uses `scrollbar-gutter: stable` to avoid width jump when scrollbar appears. Same pattern applied to `lobby.html`.
+- [x] Portrait layout: absolute fill (`inset: 0`), `object-position: center`, `min-w-0` on cards, `scrollbar-gutter: stable` on `main` (lobby matches). **KI-09** (residual shift after edit) remains open — see `known-issues-to-do.md`.
 
 ### SG-6 — Battle Lobby Page ✅
 
 **File:** `app/templates/lobby.html`
 
-- [x] Matching header/footer; centered portrait and name; `portrait-container` square styling (same absolute-fill portrait rules as character select — KI-09).
+- [x] Matching header/footer; centered portrait and name; `portrait-container` square styling (same portrait CSS as character select).
 - [x] Flash messages capped to 1 (most recent only) to prevent scroll.
 - [x] RESELECT CHARACTER link styled; all socket listeners preserved.
 
@@ -213,8 +213,8 @@
 
 ---
 
-## 6. Known issues
+## 6. Known issues (open)
 
-- None open. **KI-09** (portrait drift after edit) was fixed by stabilizing portrait layout and scroll gutter; see SG-5 / SG-6 bullets above.
+See **`docs/known-issues-to-do.md`** — includes **KI-09** (portrait drift after edit) and GM reconnect heartbeat.
 
 ---
