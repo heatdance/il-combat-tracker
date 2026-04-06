@@ -132,18 +132,10 @@
         </div>
     </main>
 
-    <!-- Fixed footer (identical to characters.html) -->
-    <footer class="flex-shrink-0 h-16 bg-surface-container-lowest border-t-2 border-outline/20 flex items-center justify-between px-8 z-50">
-        <div class="flex items-center gap-4">
-            <a href="{{ url_for('player.spectator', direct=1) }}" class="flex items-center gap-2 text-outline hover:text-primary-container font-label font-bold tracking-widest uppercase text-xs transition-colors">
-                <span class="material-symbols-outlined text-sm">visibility</span>
-                SPECTATE
-            </a>
-        </div>
-        <div class="flex items-center gap-6">
-            <div class="font-headline font-black text-2xl text-on-surface italic tracking-tight opacity-80">
-                WAITING FOR GM...
-            </div>
+    <!-- Footer: status only (spectate removed — use character select if you need another path) -->
+    <footer class="flex-shrink-0 h-16 bg-surface-container-lowest border-t-2 border-outline/20 flex items-center justify-end px-8 z-50">
+        <div class="font-headline font-black text-2xl text-on-surface italic tracking-tight opacity-80">
+            WAITING FOR GM...
         </div>
     </footer>
 

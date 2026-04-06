@@ -9,11 +9,20 @@ document.addEventListener('DOMContentLoaded', () => {
     const board = document.getElementById('gm-battle-board');
     if (!board) return;
 
-    // Check if the curtain is dropped (we can look at the button text)
+    // Button shows "RAISE CURTAIN" when players can see the board (curtain dropped for reveal).
     const isCurtainDropped = () => {
         const btn = document.getElementById('toggle-curtain-btn');
         return btn && btn.innerText.toUpperCase().includes('RAISE');
     };
+
+    /** True only while START BATTLE is visible (staging). False once battle starts (button hidden). */
+    const isStagingOnly = () => {
+        const startBtn = document.getElementById('start-battle-btn');
+        return !!(startBtn && startBtn.offsetParent !== null);
+    };
+
+    /** Board edit allowed: staging, or mid-battle with curtain dropped. NOT when battle on + curtain raised. */
+    const canEditBoardGeometry = () => isStagingOnly() || isCurtainDropped();
 
     // --- BACKGROUND DRAG & RESIZE ---
     const bg = document.getElementById('board-background');
@@ -26,10 +35,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (bgResizeHandle) {
             bgResizeHandle.addEventListener('mousedown', (e) => {
                 if (e.button !== 0) return;
-                // Only allow edit if curtain is dropped or battle hasn't started
-                const startBtn = document.getElementById('start-battle-btn');
-                const battleNotStarted = startBtn && !startBtn.disabled;
-                if (!isCurtainDropped() && !battleNotStarted) return;
+                if (!canEditBoardGeometry()) return;
 
                 bgMode = 'resize';
                 bgStartX = e.clientX;
@@ -44,10 +50,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // Mouse down on the background to move it
         bg.addEventListener('mousedown', (e) => {
             if (e.button !== 0) return;
-            // Only allow edit if curtain is dropped or battle hasn't started
-            const startBtn = document.getElementById('start-battle-btn');
-            const battleNotStarted = startBtn && !startBtn.disabled;
-            if (!isCurtainDropped() && !battleNotStarted) return;
+            if (!canEditBoardGeometry()) return;
 
             bgMode = 'move';
             bgStartX = e.clientX;
@@ -104,10 +107,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // Start Moving
         token.addEventListener('mousedown', (e) => {
             if (e.button !== 0 || e.target === resizeHandle) return;
-            // Only allow edit if curtain is dropped or battle hasn't started
-            const startBtn = document.getElementById('start-battle-btn');
-            const battleNotStarted = startBtn && !startBtn.disabled;
-            if (!isCurtainDropped() && !battleNotStarted) return;
+            if (!canEditBoardGeometry()) return;
 
             mode = 'move';
             startX = e.clientX;
@@ -121,10 +121,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (resizeHandle) {
             resizeHandle.addEventListener('mousedown', (e) => {
                 if (e.button !== 0) return;
-                // Only allow edit if curtain is dropped or battle hasn't started
-                const startBtn = document.getElementById('start-battle-btn');
-                const battleNotStarted = startBtn && !startBtn.disabled;
-                if (!isCurtainDropped() && !battleNotStarted) return;
+                if (!canEditBoardGeometry()) return;
 
                 mode = 'resize';
                 startX = e.clientX;
@@ -139,10 +136,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // Right-click context menu
         token.addEventListener('contextmenu', (e) => {
             e.preventDefault();
-            // Only allow edit if curtain is dropped or battle hasn't started
-            const startBtn = document.getElementById('start-battle-btn');
-            const battleNotStarted = startBtn && !startBtn.disabled;
-            if (!isCurtainDropped() && !battleNotStarted) return;
+            if (!canEditBoardGeometry()) return;
             
             // Remove any existing context menus
             const existingMenu = document.getElementById('token-context-menu');
@@ -223,10 +217,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (hpBtn) {
             hpBtn.addEventListener('click', (e) => {
                 e.stopPropagation(); // Don't trigger drag
-                // Only allow edit if curtain is dropped or battle hasn't started
-                const startBtn = document.getElementById('start-battle-btn');
-                const battleNotStarted = startBtn && !startBtn.disabled;
-                if (!isCurtainDropped() && !battleNotStarted) return;
+                if (!canEditBoardGeometry()) return;
 
                 fetch(`/toggle_hp/${tokenId}`, { method: 'POST' })
                     .then(res => res.json())
@@ -244,10 +235,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (nameBtn) {
             nameBtn.addEventListener('click', (e) => {
                 e.stopPropagation(); // Don't trigger drag
-                // Only allow edit if curtain is dropped or battle hasn't started
-                const startBtn = document.getElementById('start-battle-btn');
-                const battleNotStarted = startBtn && !startBtn.disabled;
-                if (!isCurtainDropped() && !battleNotStarted) return;
+                if (!canEditBoardGeometry()) return;
 
                 fetch(`/toggle_name/${tokenId}`, { method: 'POST' })
                     .then(res => res.json())

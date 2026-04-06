@@ -83,8 +83,8 @@
         <p class="font-label text-sm text-outline uppercase tracking-wider">Wait in the darkness.</p>
     </div>
 
-    <!-- HEADER -->
-    <header class="h-16 flex-shrink-0 bg-surface-container-lowest border-b-4 border-primary-container flex items-center justify-between px-6 z-10">
+    <!-- HEADER: z above #curtain-overlay (9998) so nav stays usable while GM prepares -->
+    <header class="relative z-[10001] h-16 flex-shrink-0 bg-surface-container-lowest border-b-4 border-primary-container flex items-center justify-between px-6">
         <div class="flex items-center gap-4">
             <span class="font-headline text-2xl font-black uppercase text-primary-container tracking-wide">MORK BORG</span>
             <span class="font-label text-xs text-outline uppercase tracking-widest">SPECTATOR</span>
