@@ -1,6 +1,10 @@
 # Mork Borg Combat Tracker
 
-A web-based combat tracker for the **Mork Borg** TTRPG: Flask + SQLAlchemy + Socket.IO, with a **Sulphur & Sinew**–inspired UI (Tailwind, brutalist chrome, dark “grain” shell).
+A web-based combat tracker for the **Mork Borg** TTRPG: Flask + SQLAlchemy + Socket.IO, with a AI-generated (Stitch by Google) UI (Tailwind, brutalist chrome, dark “grain” shell).
+
+## Author
+
+- **Telegram:** [@heatdance](https://t.me/heatdance) — questions about the project, coordination, or reviews.
 
 ## Authorship & codebase split
 
@@ -55,8 +59,45 @@ pytest tests/verify_*.py      # backend-focused
 pytest tests/e2e/             # E2E (if present)
 ```
 
-## Contributing
+## Contributing — guide for friends & volunteers
 
-- Prefer small, focused changes; preserve `data-testid`, route names, and Socket.IO event names unless you are intentionally versioning an API.
-- For copy or tone changes, start from **`docs/UI-COPY-INVENTORY.md`** so server flashes and templates stay aligned.
-- See `docs/context/BACKLOG.md` for larger initiatives (Playwright E2E, initiative-on-player-side, etc.).
+### Before you code
+
+1. Skim **`docs/requirements-done.md`** so you know what the app already promises.
+2. Check **`docs/known-issues-to-do.md`** — don’t duplicate a known bug; consider fixing one if it matches your goal.
+3. For **user-visible text** (buttons, errors, flashes), use **`docs/UI-COPY-INVENTORY.md`** so wording stays consistent across templates and server messages.
+4. Larger direction items live in **`docs/context/BACKLOG.md`** (coordinate with the author if you pick something big).
+
+### Branching (recommended)
+
+| Step | What to do |
+|------|------------|
+| **Base branch** | Branch off **`develop`**, not `main` or `STABLE-v1.0`, unless the author asks otherwise. `STABLE-v1.0` is a release-candidate snapshot; treat it as read-only. |
+| **Update first** | `git fetch origin` and `git checkout develop` → `git pull` (or merge `origin/develop`) so you start from current head. |
+| **Name branches** | Use a short prefix + topic, e.g. `fix/lobby-flash`, `docs/readme-contributing`, `chore/gitignore-uploads`. Avoid vague names like `patch` or `work`. |
+| **One concern per branch** | A branch should do one thing (one bugfix, one doc set, one small feature). Easier to review and to revert if needed. |
+| **Merge target** | Open pull/merge requests **into `develop`** unless you’re doing a release process with the maintainer. |
+
+### What to watch out for (don’t break these by accident)
+
+- **`data-testid` attributes** in templates — tests and automation rely on them; rename or remove only with intent and test updates.
+- **Flask URL names and blueprints** — changing `url_for(...)` targets or route paths breaks links and redirects across templates.
+- **Socket.IO event names and payloads** — the GM dashboard, battle, and lobby JS must stay in sync with `app/events/`. If you rename an event, update every emitter and listener.
+- **Database models** — migrations aren’t automated here; if you change `app/models.py`, discuss schema impact with the author before merging.
+- **Copy in two places** — many messages come from Python `flash()` / `jsonify()` *and* from HTML/JS. Update both when changing wording (see UI copy inventory).
+
+### Quality bar before you push
+
+- Run **`pytest`** (or at least the tests closest to your change).
+- Run the app locally, click the path you touched (player *and* GM if shared code).
+- Keep diffs **readable**: match existing style in the file you edit; avoid drive-by reformatting of unrelated lines.
+
+### Communication
+
+- Ping **[@heatdance](https://t.me/heatdance)** on Telegram if you’re unsure about scope, want a quick review plan, or need **`develop`** updated after your merge.
+
+### Short default rules
+
+- Prefer **small, focused** changes; preserve `data-testid`, route names, and Socket.IO contracts unless you are intentionally versioning an API.
+- For copy or tone, start from **`docs/UI-COPY-INVENTORY.md`**.
+- See **`docs/context/BACKLOG.md`** for larger initiatives (Playwright E2E, initiative-on-player-side, etc.).
