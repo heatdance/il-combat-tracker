@@ -1,76 +1,13 @@
 <!DOCTYPE html>
-<html class="dark" lang="en">
+<html>
 <head>
     <title>Dashboard</title>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/ui.css') }}">
-    <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital@0;1&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                colors: {
-                    'transparent': 'transparent',
-                    'current': 'currentColor',
-                    'black': '#000000',
-                    'white': '#ffffff',
-                    'background': '#131313',
-                    'surface': '#1a1a1a',
-                    'on-background': '#e5e2e1',
-                    'on-surface': '#e5e2e1',
-                    'primary-container': '#f5d41e',
-                    'on-primary-container': '#000000',
-                    'error-container': '#93000a',
-                    'on-error-container': '#ffdad6',
-                    'error': '#b3261e',
-                },
-                fontFamily: {
-                    'body': ['Inter', 'sans-serif'],
-                    'headline': ['Newsreader', 'serif'],
-                    'mono': ['Space Grotesk', 'monospace'],
-                },
-                borderRadius: {
-                    'none': '0px',
-                    'DEFAULT': '0px',
-                    'full': '0px',
-                },
-                extend: {
-                    zIndex: {
-                        '50': '50',
-                        '9999': '9999',
-                        '10000': '10000',
-                        '10001': '10001',
-                        '10002': '10002',
-                        '10005': '10005',
-                    }
-                },
-            },
-        }
-    </script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
     <script src="{{ url_for('static', filename='js/ui_utils.js') }}"></script>
     <style>
-        .grain-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="4" result="noise" seed="2"/><feColorMatrix in="noise" type="saturate" values="0"/></filter><rect width="100" height="100" fill="white" filter="url(%23grain)"/></svg>');
-            opacity: 0.05;
-            pointer-events: none;
-            z-index: 9999;
-        }
-
-        body {
-            background-color: #131313;
-            color: #e5e2e1;
-        }
-
         .cropper-container { max-width: 500px; margin-top: 10px; }
         #image-to-crop { max-width: 100%; display: block; }
         .preview-container { margin-top: 10px; }
@@ -86,30 +23,97 @@
             box-shadow: 2px 2px 0px #000;
         }
         .token-preview img { width: 100%; height: 100%; object-fit: cover; }
+        .board-token {
+            /* This ensures the image scales to fit the box you draw */
+            box-sizing: border-box;
+        }
+        .board-token img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
         .framed-token {
             background-color: #111;
-            border: 3px solid #e5e5e5;
-            box-shadow: 4px 4px 0px #000;
+            border: 3px solid #e5e5e5; /* Off-white/bone color */
+            box-shadow: 4px 4px 0px #000; /* Harsh drop shadow */
             padding: 4px;
         }
-        .no-scrollbar::-webkit-scrollbar {
-            display: none;
+        /* HP Status Overlays */
+        .status-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            color: white;
+            text-shadow: 2px 2px 4px #000;
+            pointer-events: none; /* Let clicks pass through to the image */
+            z-index: 15;
+            background: rgba(0,0,0,0.5);
         }
-        .no-scrollbar {
-            -ms-overflow-style: none;
-            scrollbar-width: none;
+        .status-knocked { color: #ffeb3b; }
+        .status-dead { color: #f44336; background: rgba(100,0,0,0.6); }
+        .resize-handle {
+            position: absolute;
+            right: 0;
+            bottom: 0;
+            width: 15px;
+            height: 15px;
+            background-color: rgba(255, 255, 255, 0.5);
+            cursor: nwse-resize; /* Shows the diagonal resize arrow */
+            z-index: 10;
+        }
+        
+        /* HP Status Overlays */
+        .status-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            color: white;
+            text-shadow: 2px 2px 4px #000;
+            pointer-events: none; /* Let clicks pass through to the image */
+            z-index: 15;
+            background: rgba(0,0,0,0.5);
+        }
+        .status-knocked { color: #ffeb3b; }
+        .status-dead { color: #f44336; background: rgba(100,0,0,0.6); }
+        .grayscale { filter: grayscale(100%); }
+        .framed-player-token { 
+            border-radius: 50% !important; 
+            border: 3px solid #e5e5e5 !important; 
+            box-shadow: 2px 2px 0px #000 !important; 
+            padding: 2px !important; 
+            background-color: #111 !important; 
+            box-sizing: border-box !important; 
+            object-fit: cover !important;
+        }
+        .no-frame-player-token { 
+            border-radius: 0 !important; 
+            border: none !important; 
+            background-color: transparent !important; 
+            box-sizing: border-box !important; 
+            box-shadow: none !important;
+            padding: 0 !important;
+            object-fit: contain !important;
         }
     </style>
 </head>
-<body class="font-body flex flex-col h-screen overflow-hidden min-w-[1280px] bg-background text-on-background" data-session-state="{{ session_state }}">
-    <div class="grain-overlay"></div>
-    
-    <header class="fixed top-0 left-0 w-full z-50 flex justify-end items-center px-6 h-16 bg-[#131313] border-b-4 border-[#f5d41e]">
+<body data-session-state="{{ session_state }}">
+    <div style="text-align: right; padding: 10px;">
         <a href="{{ url_for('auth.logout') }}" data-testid="nav-logout" style="color: red; text-decoration: none; font-weight: bold;">Logout</a>
-    </header>
-    
-    <main class="flex-1 mt-16 min-h-0 w-full min-w-[1280px] grid grid-cols-12 gap-0 overflow-hidden">
-        <aside class="col-span-2 flex flex-col min-h-0 h-full overflow-y-auto no-scrollbar p-4">
+    </div>
     <div id="toast-container"></div>
 
     {% with messages = get_flashed_messages(with_categories=true) %}
@@ -122,59 +126,64 @@
       {% endif %}
     {% endwith %}
 
-<!-- Pending Users List (Left Column) -->
-<div class="border-4 border-black bg-surface text-on-surface p-4 rounded-none mt-5 h-[110px] overflow-y-auto subtle-scroll">
-    <h3 class="font-headline text-lg mb-2">Pending Approvals</h3>
-    {% for user in pending_users %}
-        <div class="flex items-center gap-2 mb-2">
-            <span class="text-on-surface text-sm flex-1 min-w-0 truncate">{{ user.username }}</span>
-            <form action="{{ url_for('auth.approve_user', user_id=user.id) }}" method="POST" class="inline">
-                <button type="submit" class="font-body px-2 py-1 bg-primary-container text-on-primary-container border-2 border-black rounded-none cursor-pointer text-xs">Approve</button>
-            </form>
-            <form action="{{ url_for('auth.reject_user', user_id=user.id) }}" method="POST" class="inline">
-                <button type="submit" class="font-body px-2 py-1 bg-error-container text-on-error-container border-2 border-black rounded-none cursor-pointer text-xs">Reject</button>
-            </form>
-        </div>
-    {% endfor %}
-</div>
-
-<!-- Connected Players & Spectators (Left Column) -->
 {% if active_session %}
-    <div class="mt-5 p-4 bg-surface text-on-surface border-4 border-black rounded-none min-w-[250px] h-[130px] overflow-y-auto subtle-scroll shrink-0 flex flex-col">
-        <h3 class="font-headline text-lg mb-2">Connected Players</h3>
-        <ul id="connected-players-list" class="list-none p-0 m-0 space-y-1">
-            <li class="text-on-surface/60 italic">Waiting for players...</li>
-        </ul>
-        
-        <h3 class="font-headline text-lg mt-5 mb-2">Spectators</h3>
-        <ul id="connected-spectators-list" class="list-none p-0 m-0 space-y-1">
-            <li class="text-on-surface/60 italic">No spectators...</li>
-        </ul>
+<button type="button" id="toggle-curtain-btn" data-testid="toggle-curtain-btn" style="margin-bottom: 10px;">
+    {% if active_session.curtain_dropped %}Raise Curtain{% else %}Drop Curtain{% endif %}
+</button>
+{% endif %}
+<br><br>
+{% if active_session %}
+<button type="button" id="start-battle-btn" data-testid="btn-start-battle" style="margin-bottom: 10px;" {% if active_session.state != 'waiting' or placed_creatures|length == 0 %}disabled{% endif %}>
+    Start Battle
+</button>
+    <div id="combat-tracker-panel" style="margin-top: 20px; padding: 15px; background: #eee; border: 2px solid #333; display: inline-block; vertical-align: top; {% if active_session.state != 'battle' %}opacity: 0.5; pointer-events: none;{% endif %}">
+        <h3>Combat Tracker</h3>
+        <p>Round: <strong id="gm-round-number">{{ active_session.current_round if active_session.current_round is not none else 'None' }}</strong></p>
+        <p>Current Turn: <strong id="gm-side-name" style="color: {% if active_session.current_side == 'party' %}green{% elif active_session.current_side == 'enemies' %}red{% else %}grey{% endif %};">
+            {{ active_session.current_side if active_session.current_side is not none else 'None' }}
+        </strong></p>
+        <button id="end-turn-btn" data-testid="btn-end-turn" style="padding: 10px; background: #333; color: white; cursor: pointer;" {% if active_session.state != 'battle' or active_session.current_side is none %}disabled{% endif %}>End Turn</button>
+        <button id="reset-hp-btn" data-testid="btn-reset-hp" style="padding: 10px; background: #ff9800; color: white; cursor: pointer; margin-left: 10px;">Reset HP</button>
+        <button id="finish-fight-btn" data-testid="btn-finish-fight" style="padding: 10px; background: #d32f2f; color: white; cursor: pointer; margin-left: 10px;" {% if active_session.state != 'battle' %}disabled{% endif %}>Finish Fight</button>
     </div>
 
-    <!-- GM Dice Roller (Left Column - Option A) -->
-    <div id="gm-dice-roller" class="mt-5 p-4 bg-surface text-on-surface border-4 border-black rounded-none flex-1 flex flex-col min-h-0">
-        <div class="flex items-center gap-2 mb-2">
-            <input type="text" id="gm-dice-formula" value="1d20" class="w-[4.5rem] border-2 border-black rounded-none bg-background px-2 py-1 text-on-surface placeholder:text-on-surface/50 text-sm">
-            <label class="flex items-center gap-1 text-xs text-on-surface whitespace-nowrap">
-                <input type="checkbox" id="gm-private-roll"> PR
-            </label>
-            <button id="gm-roll-btn" class="font-body px-4 py-1 bg-primary-container text-on-primary-container border-2 border-black rounded-none cursor-pointer text-xs">Roll</button>
-        </div>
-        <div id="gm-throw-tracker" class="flex-1 w-full min-h-0 overflow-y-auto subtle-scroll border-2 border-black bg-background p-2 text-xs text-on-surface">
+    <!-- GM Dice Roller -->
+    <div style="margin-top: 20px; margin-left: 20px; padding: 15px; background: #eee; border: 2px solid #333; display: inline-block; vertical-align: top;">
+        <h3>GM Dice Roller</h3>
+        <input type="text" id="gm-dice-formula" value="1d20" style="padding: 5px; width: 60px;">
+        <label style="margin-left: 10px; font-size: 0.9em;">
+            <input type="checkbox" id="gm-private-roll"> Private Roll
+        </label>
+        <button id="gm-roll-btn" style="padding: 5px 10px; margin-left: 10px;">Roll</button>
+        <div id="gm-throw-tracker" style="margin-top: 10px; height: 100px; width: 250px; overflow-y: auto; background: #fff; border: 1px solid #ccc; padding: 5px; font-size: 0.9em;">
             <!-- Log entries go here -->
         </div>
     </div>
+
+    <!-- Connected Players Tracker -->
+    <div style="margin-top: 20px; margin-left: 20px; padding: 15px; background: #eee; border: 2px solid #333; display: inline-block; vertical-align: top; min-width: 250px;">
+        <h3>Connected Players</h3>
+        <ul id="connected-players-list" style="list-style-type: none; padding: 0; margin: 0;">
+            <li style="color: #666; font-style: italic;">Waiting for players...</li>
+        </ul>
+        
+        <h3 style="margin-top: 20px;">Spectators</h3>
+        <ul id="connected-spectators-list" style="list-style-type: none; padding: 0; margin: 0;">
+            <li style="color: #666; font-style: italic;">No spectators...</li>
+        </ul>
+    </div>
+    <br><br>
 {% endif %}
 
-<!-- End Left Column -->
-</aside>
-
-<!-- Center Column: Battle Board & Controls -->
-<section class="col-span-7 flex flex-col min-h-0 bg-surface overflow-y-auto no-scrollbar p-4">
-
-{% if active_session and active_session.active_background and active_session.active_background.image_path %}
-<div id="gm-battle-board" data-testid="gm-battle-board" class="border-4 border-primary-container rounded-none mx-auto relative overflow-hidden" style="width: 640px; height: 360px; background-color: #000;">
+{% if active_session and active_session.active_background %}
+<div id="gm-battle-board" style="
+    width: 640px; 
+    height: 360px; 
+    margin: 0 auto;
+    background-color: #000;
+    border: 2px solid #333;
+    position: relative;
+    overflow: hidden;">
     
     <!-- Draggable Background Layer -->
     <div id="board-background" style="
@@ -185,11 +194,11 @@
         height: {{ active_session.bg_height }}%;
         z-index: 0;
     ">
-        <img src="{{ url_for('static', filename=active_session.active_background.image_path) }}" data-testid="board-background" style="width: 100%; height: 100%; object-fit: contain; pointer-events: none;">
+        <img src="{{ url_for('static', filename=active_session.active_background.image_path) }}" style="width: 100%; height: 100%; object-fit: fill; pointer-events: none;">
     </div>
     
     <!-- GM only: resize handle for background (fixed to the container, not the image) -->
-    <div class="bg-resize-handle border-2 border-black rounded-none bg-surface text-on-surface cursor-nwse-resize" style="position: absolute; right: 0; bottom: 0; width: 20px; height: 20px; z-index: 5;"></div>
+    <div class="bg-resize-handle" style="position: absolute; right: 0; bottom: 0; width: 20px; height: 20px; background: rgba(255,255,255,0.5); cursor: nwse-resize; z-index: 5;"></div>
 
     {% for placed_creature in placed_creatures %}
     <div class="board-token {% if placed_creature.creature.has_frame %}framed-token{% endif %}" data-token-id="{{ placed_creature.id }}" style="
@@ -201,11 +210,11 @@
         z-index: {{ placed_creature.z_index }}">
         
         <!-- HP Display for GM -->
-        <div class="absolute top-[-50px] left-1/2 transform -translate-x-1/2 border-2 border-black bg-surface text-on-surface px-2 py-1 text-xs whitespace-nowrap z-20 flex flex-col items-center rounded-none" style="box-shadow: 0 2px 4px rgba(0,0,0,0.5);">
-            <div class="font-semibold text-on-surface mb-1">{{ placed_creature.creature.name }}</div>
-            <div class="text-xs text-on-surface">
-                HP: <span class="editable-hp" data-id="{{ placed_creature.id }}" data-type="creature" data-hp-type="current" style="cursor: pointer; border-bottom: 1px dashed #888; padding: 0 2px;" title="Click to edit current HP" class="{% if placed_creature.current_hp is not none and placed_creature.current_hp < 0 %}text-error{% endif %}">{{ placed_creature.current_hp }}</span> / <span class="editable-hp" data-id="{{ placed_creature.id }}" data-type="creature" data-hp-type="max" style="cursor: pointer; border-bottom: 1px dashed #888; padding: 0 2px;" title="Click to edit max HP">{{ placed_creature.max_hp }}</span>
-                <button class="undo-hp-btn" data-id="{{ placed_creature.id }}" data-type="creature" class="text-xs py-0.5 px-1.5 bg-surface text-on-surface border-1 border-black rounded-none cursor-pointer" onmousedown="event.stopPropagation();">Undo</button>
+        <div style="position: absolute; top: -50px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); color: white; padding: 4px 8px; font-size: 14px; border-radius: 4px; white-space: nowrap; z-index: 20; display: flex; flex-direction: column; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.5);">
+            <div style="font-size: 14px; font-weight: bold; color: #fff; margin-bottom: 2px;">{{ placed_creature.creature.name }}</div>
+            <div style="font-size: 12px; color: #ccc;">
+                HP: <span class="editable-hp" data-id="{{ placed_creature.id }}" data-type="creature" data-hp-type="current" style="cursor: pointer; border-bottom: 1px dashed #888; padding: 0 2px;" title="Click to edit current HP">{{ placed_creature.current_hp }}</span> / <span class="editable-hp" data-id="{{ placed_creature.id }}" data-type="creature" data-hp-type="max" style="cursor: pointer; border-bottom: 1px dashed #888; padding: 0 2px;" title="Click to edit max HP">{{ placed_creature.max_hp }}</span>
+                <button class="undo-hp-btn" data-id="{{ placed_creature.id }}" data-type="creature" style="font-size: 10px; padding: 1px 3px; margin-left: 5px; background: #555; border:none; color:white; cursor:pointer; border-radius: 2px;" onmousedown="event.stopPropagation();">Undo</button>
             </div>
         </div>
 
@@ -224,19 +233,20 @@
         </div>
 
         <div style="position: absolute; bottom: -25px; left: 50%; transform: translateX(-50%); display: flex; gap: 5px; z-index: 20;">
-            <button type="button" class="toggle-hp-btn text-xs py-0.5 px-1.5 border-2 border-black rounded-none cursor-pointer {% if placed_creature.hp_visible %}bg-primary-container text-on-primary-container{% else %}bg-error-container text-on-error-container{% endif %}" data-token-id="{{ placed_creature.id }}" onmousedown="event.stopPropagation();">
+            <button type="button" class="toggle-hp-btn" data-token-id="{{ placed_creature.id }}" style="font-size: 10px; padding: 2px 5px; background: {% if placed_creature.hp_visible %}#4caf50{% else %}#f44336{% endif %}; color: white; border: none; border-radius: 2px; cursor: pointer;" onmousedown="event.stopPropagation();">
                 HP
             </button>
-            <button type="button" class="toggle-name-btn text-xs py-0.5 px-1.5 border-2 border-black rounded-none cursor-pointer {% if placed_creature.name_visible %}bg-primary-container text-on-primary-container{% else %}bg-error-container text-on-error-container{% endif %}" data-token-id="{{ placed_creature.id }}" onmousedown="event.stopPropagation();">
+            <button type="button" class="toggle-name-btn" data-token-id="{{ placed_creature.id }}" style="font-size: 10px; padding: 2px 5px; background: {% if placed_creature.name_visible %}#4caf50{% else %}#f44336{% endif %}; color: white; border: none; border-radius: 2px; cursor: pointer;" onmousedown="event.stopPropagation();">
                 Name
             </button>
-            <button type="button" class="remove-instance-btn text-xs py-0.5 px-1.5 bg-error-container text-on-error-container border-2 border-black rounded-none cursor-pointer" data-token-id="{{ placed_creature.id }}" 
-                    style="{% if active_session.state == 'battle' and not active_session.curtain_dropped %}display: none;{% endif %}" 
+            <button type="button" class="remove-instance-btn" data-token-id="{{ placed_creature.id }}" 
+                    style="font-size: 10px; padding: 2px 5px; background: #d32f2f; color: white; border: none; border-radius: 2px; cursor: pointer;
+                           {% if active_session.state == 'battle' and not active_session.curtain_dropped %}display: none;{% endif %}" 
                     onmousedown="event.stopPropagation();">
                 Remove
             </button>
         </div>
-        <div class="resize-handle text-xs py-0.5 px-1 border-2 border-black rounded-none bg-surface text-on-surface cursor-nwse-resize" style="position: absolute; right: -8px; bottom: -8px; width: 28px; height: 28px; z-index: 15; {% if active_session.state == 'battle' and not active_session.curtain_dropped %}display: none;{% endif %}"></div>
+        <div class="resize-handle" style="{% if active_session.state == 'battle' and not active_session.curtain_dropped %}display: none;{% endif %}"></div>
     </div>
     {% endfor %}
     
@@ -252,9 +262,9 @@
         z-index: 30;">
         
         <!-- HP Display for GM -->
-        <div class="absolute top-[-25px] left-1/2 transform -translate-x-1/2 border-2 border-black bg-surface text-on-surface px-1.5 py-0.5 text-xs whitespace-nowrap z-40 rounded-none" style="box-shadow: 0 2px 4px rgba(0,0,0,0.5);">
-            HP: <span class="editable-hp" data-id="{{ active_char.id }}" data-type="character" data-hp-type="current" style="cursor: pointer; border-bottom: 1px dashed #888; padding: 0 2px;" title="Click to edit current HP" class="{% if active_char.current_hp is not none and active_char.current_hp < 0 %}text-error{% endif %}">{{ active_char.current_hp }}</span> / <span class="editable-hp" data-id="{{ active_char.id }}" data-type="character" data-hp-type="max" style="cursor: pointer; border-bottom: 1px dashed #888; padding: 0 2px;" title="Click to edit max HP">{{ active_char.max_hp }}</span>
-            <button class="undo-hp-btn" data-id="{{ active_char.id }}" data-type="character" class="text-xs py-0.5 px-1 bg-surface text-on-surface border-1 border-black rounded-none cursor-pointer" onmousedown="event.stopPropagation();">Undo</button>
+        <div style="position: absolute; top: -25px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); color: white; padding: 2px 5px; font-size: 14px; border-radius: 3px; white-space: nowrap; z-index: 40;">
+            HP: <span class="editable-hp" data-id="{{ active_char.id }}" data-type="character" data-hp-type="current" style="cursor: pointer; border-bottom: 1px dashed #888; padding: 0 2px;" title="Click to edit current HP">{{ active_char.current_hp }}</span> / <span class="editable-hp" data-id="{{ active_char.id }}" data-type="character" data-hp-type="max" style="cursor: pointer; border-bottom: 1px dashed #888; padding: 0 2px;" title="Click to edit max HP">{{ active_char.max_hp }}</span>
+            <button class="undo-hp-btn" data-id="{{ active_char.id }}" data-type="character" style="font-size: 10px; padding: 1px 3px; margin-left: 5px; background: #555; border:none; color:white; cursor:pointer;" onmousedown="event.stopPropagation();">Undo</button>
         </div>
 
         <div style="position: relative; width: 100%; height: 100%;">
@@ -271,7 +281,7 @@
                     {% endif %}
                 </div>
 
-                <div style="position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); padding: 2px 5px; border-radius: 0px; font-size: 12px; color: #e5e2e1; white-space: nowrap;">
+                <div style="position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); padding: 2px 5px; border-radius: 3px; font-size: 12px; color: white; white-space: nowrap;">
                     {{ active_char.name }}
                 </div>
         </div>
@@ -280,338 +290,217 @@
     </div>
 </div>
 {% else %}
-<div class="border-4 border-primary-container rounded-none mx-auto relative overflow-hidden" style="width: 640px; height: 360px; background-color: #000; display: flex; align-items: center; justify-content: center; color: #666;">
+<div style="
+    width: 640px; 
+    height: 360px; 
+    margin: 0 auto;
+    background-color: #111; 
+    border: 2px solid #333;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #666;">
     <p>No background set</p>
 </div>
 {% endif %}
-
-<!-- Battle Controls (Center Column, after board) -->
-{% if active_session %}
-<!-- Buttons & Combat Tracker (side by side) -->
-<div class="flex flex-row gap-4 w-full shrink-0 mt-4 items-start">
-    <!-- Left Column: Curtain Toggle & Start Battle (buttons stacked) -->
-    <div class="flex flex-col gap-3 flex-1 min-w-0">
-        <button type="button" id="toggle-curtain-btn" data-testid="toggle-curtain-btn" class="font-headline border-4 border-black px-4 py-2 rounded-none hover:opacity-75 cursor-pointer" style="background-color: #f9e79f; color: #000; transition: background-color 0.2s;">
-            {% if active_session.curtain_dropped %}Raise Curtain{% else %}Drop Curtain{% endif %}
+<h1>List of Pending Users</h1>
+{% for user in pending_users %}
+    <p>{{ user.username }}</p>
+    <form action="{{ url_for('auth.approve_user', user_id=user.id) }}" method="POST">
+        <button type="submit">Approve</button>
+    </form>
+    <form action="{{ url_for('auth.reject_user', user_id=user.id) }}" method="POST">
+        <button type="submit">Reject</button>
+    </form>
+{% endfor %}
+<h1>List of Creatures</h1>
+{% for creature in creatures %}
+    <p>{{ creature.name }}</p>
+    <p>{{ creature.max_hp }}</p>
+    {% if creature.image_path %}
+    <img src="{{ url_for('static', filename=creature.image_path) }}" alt="Creature Image" width="100">
+    {% endif %}
+    <form action="{{ url_for('gm.delete_creature', creature_id=creature.id)}}" method="POST" style="display:inline;">
+        <button type="submit">Delete</button>
+    </form>
+    <a href="{{ url_for('gm.edit_creature', creature_id=creature.id) }}"><button type="button">Edit</button></a>
+    <form action="{{ url_for('gm.place_creature', creature_id=creature.id)}}" method="POST" style="display:inline;">
+        <button type="submit" class="add-creature-btn" data-testid="btn-add-creature-{{ creature.id }}"
+                {% if active_session.state == 'battle' and not active_session.curtain_dropped %}disabled style="opacity: 0.5; cursor: not-allowed;"{% endif %}>
+            Add Creature to Board
         </button>
-        <button type="button" id="start-battle-btn" data-testid="btn-start-battle" class="font-headline py-4 text-4xl bg-primary-container text-on-primary-container border-4 border-black rounded-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed w-full" {% if active_session.state != 'waiting' or placed_creatures|length == 0 %}disabled{% endif %}>
-            Start Battle
-        </button>
-    </div>
-    
-    <!-- Right Column: Combat Tracker -->
-    <div id="combat-tracker-panel" class="flex-1 min-w-0 p-4 bg-surface text-on-surface border-4 border-black rounded-none flex flex-col min-h-[200px]" style="{% if active_session.state != 'battle' %}opacity: 0.5;{% endif %}">
-        <h3 class="font-headline text-lg text-on-surface mb-4">Combat Tracker</h3>
-        
-        <!-- Left Column: Round & Turn Info -->
-        <div class="mb-4">
-            <p class="text-on-surface text-sm">Round: <strong id="gm-round-number">{{ active_session.current_round if active_session.current_round is not none else 'None' }}</strong></p>
-            <p class="text-on-surface text-sm">Current Turn: <strong id="gm-side-name" style="color: {% if active_session.current_side == 'party' %}#4caf50{% elif active_session.current_side == 'enemies' %}#f44336{% else %}#888888{% endif %}; font-weight: bold;">
-                {{ active_session.current_side if active_session.current_side is not none else 'None' }}
-            </strong></p>
+    </form>
+{% endfor %}
+<h1>List of Backgrounds</h1>
+{% for background in backgrounds %}
+    <p>{{ background.name }}</p>
+    {% if background.image_path %}
+        <img src="{{ url_for('static', filename=background.image_path) }}" alt="Background Image" width="200">
+    {% endif %}
+    <form action="{{ url_for('gm.delete_background', background_id=background.id) }}" method="POST">
+        <button type="submit">Delete</button>
+    </form>
+    <form action="{{ url_for('gm.set_background', background_id=background.id) }}" method="POST">
+        <button type="submit" data-testid="btn-set-background-{{ background.id }}">Set as Background</button>
+    </form>
+{% endfor %}
+    <h1>Create Creature</h1>
+    <form action="{{ url_for('gm.create_creature') }}" method="POST" enctype="multipart/form-data">
+        <!-- Hidden fields for crop data -->
+        <input type="hidden" name="crop_x" id="crop_x" value="0">
+        <input type="hidden" name="crop_y" id="crop_y" value="0">
+        <input type="hidden" name="crop_w" id="crop_w" value="0">
+        <input type="hidden" name="crop_h" id="crop_h" value="0">
+
+        <p>
+            <label>Name:</label><br>
+            <input type="text" name="name" required>
+        </p>
+        <p>
+            <label>Max HP:</label><br>
+            <input type="number" name="max_hp" required>
+        </p>
+        <p>
+            <label>Image:</label><br>
+            <input type="file" name="portrait" id="portrait-input" accept="image/*">
+        </p>
+
+        <div id="cropper-wrapper" style="display: none;">
+            <div class="cropper-container">
+                <img id="image-to-crop">
+            </div>
+            <div class="preview-container">
+                <p>Preview:</p>
+                <div id="preview-box" class="token-preview">
+                    <img id="preview-img">
+                </div>
+            </div>
         </div>
-        
-        <!-- Right Column: Buttons (all same size, stacked) -->
-        <div class="flex flex-col gap-2">
-            <button id="end-turn-btn" data-testid="btn-end-turn" class="font-body px-3 py-2 bg-primary-container text-on-primary-container border-2 border-black rounded-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed text-sm" {% if active_session.state != 'battle' or active_session.current_side is none %}disabled{% endif %}>End Turn</button>
-            <button id="reset-hp-btn" data-testid="btn-reset-hp" class="font-body px-3 py-2 bg-surface text-on-surface border-2 border-black rounded-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed text-sm" {% if active_session.state != 'battle' %}disabled{% endif %}>Reset HP</button>
-            <button id="finish-fight-btn" data-testid="btn-finish-fight" class="font-body px-3 py-2 bg-error-container text-on-error-container border-2 border-black rounded-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed text-sm" {% if active_session.state != 'battle' %}disabled{% endif %}>Finish Fight</button>
-        </div>
-    </div>
-</div>
 
-{% endif %}
+        <p>
+            <label>
+                <input type="checkbox" name="has_frame" id="has-frame-checkbox"> Add stylized frame
+            </label>
+        </p>
+        <button type="submit">Create Creature</button>
+    </form>
 
-<!-- End Center Column -->
-</section>
-
-<!-- Right Column: Templates & Creatures/Backgrounds Lists -->
-<aside class="col-span-3 flex flex-col min-h-0 overflow-y-auto no-scrollbar p-4">
-
-<!-- Tab Buttons -->
-<div class="flex gap-2 mb-4 border-b-4 border-black">
-    <button id="creatures-tab-btn" class="tab-btn active font-headline px-4 py-2 rounded-none cursor-pointer border-b-4 border-black" data-tab="creatures-tab" style="background-color: #f9e79f; color: #000;">Creatures</button>
-    <button id="backgrounds-tab-btn" class="tab-btn font-headline px-4 py-2 rounded-none cursor-pointer border-b-4 border-black" data-tab="backgrounds-tab" style="background-color: #d0d0d0; color: #000;">Backgrounds</button>
-</div>
-
-<!-- Creatures Tab -->
-<div id="creatures-tab" class="tab-content active flex flex-col min-h-0 flex-1">
-    <!-- Create Creature Form -->
-    <div class="mb-4">
-        <h2 class="text-on-background text-xl font-headline mb-2">Create Creature</h2>
-        <form action="{{ url_for('gm.create_creature') }}" method="POST" enctype="multipart/form-data" class="border-4 border-black bg-surface p-3 rounded-none space-y-2 text-on-surface">
-            <!-- Hidden fields for crop data -->
-            <input type="hidden" name="crop_x" id="crop_x" value="0">
-            <input type="hidden" name="crop_y" id="crop_y" value="0">
-            <input type="hidden" name="crop_w" id="crop_w" value="0">
-            <input type="hidden" name="crop_h" id="crop_h" value="0">
-
-            <div>
-                <label class="text-on-surface font-semibold">Name:</label><br>
-                <input type="text" name="name" required class="mt-2 w-full border-2 border-black rounded-none bg-background px-3 py-2 text-on-surface placeholder:text-on-surface/50">
-            </div>
-            <div>
-                <label class="text-on-surface font-semibold">Max HP:</label><br>
-                <input type="number" name="max_hp" required class="mt-2 w-full border-2 border-black rounded-none bg-background px-3 py-2 text-on-surface">
-            </div>
-            <div>
-                <label class="text-on-surface font-semibold">Image:</label><br>
-                <input type="file" name="portrait" id="portrait-input" accept="image/*" class="mt-2 w-full file:font-headline file:px-4 file:py-2 file:bg-primary-container file:text-on-primary-container file:border-2 file:border-black file:rounded-none file:cursor-pointer">
-            </div>
-
-            <div id="cropper-wrapper" style="display: none;">
-                <div class="cropper-container">
-                    <img id="image-to-crop">
-                </div>
-                <div class="preview-container">
-                    <p class="text-on-surface">Preview:</p>
-                    <div id="preview-box" class="token-preview">
-                        <img id="preview-img">
-                    </div>
-                </div>
-            </div>
-
-            <div>
-                <label class="text-on-surface font-semibold">
-                    <input type="checkbox" name="has_frame" id="has-frame-checkbox"> Add stylized frame
-                </label>
-            </div>
-            <button type="submit" class="font-body px-6 py-3 bg-primary-container text-on-primary-container border-4 border-black rounded-none cursor-pointer font-headline">Create Creature</button>
-        </form>
-    </div>
-
-    <!-- Creatures List -->
-    <div class="flex-1 min-h-0 overflow-y-auto subtle-scroll">
-        <h3 class="text-on-background text-lg font-headline mb-2">Creature Templates</h3>
-        {% for creature in creatures %}
-            <div class="mb-4 p-4 bg-surface border-4 border-black rounded-none">
-                <p class="text-on-surface font-semibold">{{ creature.name }}</p>
-                <p class="text-on-surface text-sm">Max HP: {{ creature.max_hp }}</p>
-                {% if creature.image_path %}
-                <img src="{{ url_for('static', filename=creature.image_path) }}" alt="Creature Image" class="max-w-[100px] object-cover mt-2">
-                {% endif %}
-                <div class="mt-3 space-x-2">
-                    <form action="{{ url_for('gm.delete_creature', creature_id=creature.id)}}" method="POST" style="display:inline;">
-                        <button type="submit" class="font-body px-4 py-2 bg-error-container text-on-error-container border-2 border-black rounded-none cursor-pointer">Delete</button>
-                    </form>
-                    <a href="{{ url_for('gm.edit_creature', creature_id=creature.id) }}"><button type="button" class="font-body px-4 py-2 bg-surface text-on-surface border-2 border-black rounded-none cursor-pointer">Edit</button></a>
-                    <form action="{{ url_for('gm.place_creature', creature_id=creature.id)}}" method="POST" style="display:inline;">
-                        <button type="submit" class="font-body px-4 py-2 bg-primary-container text-on-primary-container border-2 border-black rounded-none cursor-pointer add-creature-btn" data-testid="btn-add-creature-{{ creature.id }}"
-                                {% if active_session and active_session.state == 'battle' and not active_session.curtain_dropped %}disabled{% endif %}>
-                            Add Creature to Board
-                        </button>
-                    </form>
-                </div>
-            </div>
-        {% endfor %}
-    </div>
-</div>
-
-<!-- Backgrounds Tab -->
-<div id="backgrounds-tab" class="tab-content hidden flex flex-col min-h-0 flex-1">
-    <!-- Add Background Form -->
-    <div class="mb-4">
-        <h2 class="text-on-background text-xl font-headline mb-2">Add Background</h2>
-        <form action="{{ url_for('gm.create_background') }}" method="POST" enctype="multipart/form-data" class="border-4 border-black bg-surface p-3 rounded-none space-y-2 text-on-surface">
-            <div>
-                <label class="text-on-surface font-semibold">Name:</label><br>
-                <input type="text" name="name" required class="mt-2 w-full border-2 border-black rounded-none bg-background px-3 py-2 text-on-surface placeholder:text-on-surface/50">
-            </div>
-            <div>
-                <label class="text-on-surface font-semibold">Image:</label><br>
-                <input type="file" name="image" accept="image/*, image/gif" required class="mt-2 w-full file:font-headline file:px-4 file:py-2 file:bg-primary-container file:text-on-primary-container file:border-2 file:border-black file:rounded-none file:cursor-pointer">
-            </div>
-            <button type="submit" class="font-body px-6 py-3 bg-primary-container text-on-primary-container border-4 border-black rounded-none cursor-pointer font-headline">Upload</button>
-        </form>
-    </div>
-
-    <!-- Backgrounds List -->
-    <div class="flex-1 min-h-0 overflow-y-auto subtle-scroll">
-        <h3 class="text-on-background text-lg font-headline mb-2">Background Templates</h3>
-        {% for background in backgrounds %}
-            <div class="mb-4 p-4 bg-surface border-4 border-black rounded-none">
-                <p class="text-on-surface font-semibold">{{ background.name }}</p>
-                {% if background.image_path %}
-                    <img src="{{ url_for('static', filename=background.image_path) }}" alt="Background Image" class="max-w-[200px] object-cover mt-2">
-                {% endif %}
-                <div class="mt-3 space-x-2">
-                    <form action="{{ url_for('gm.delete_background', background_id=background.id) }}" method="POST" style="display:inline;">
-                        <button type="submit" class="font-body px-4 py-2 bg-error-container text-on-error-container border-2 border-black rounded-none cursor-pointer">Delete</button>
-                    </form>
-                    <form action="{{ url_for('gm.set_background', background_id=background.id) }}" method="POST" style="display:inline;">
-                        <button type="submit" data-testid="btn-set-background-{{ background.id }}" class="font-body px-4 py-2 bg-primary-container text-on-primary-container border-2 border-black rounded-none cursor-pointer">Set as Background</button>
-                    </form>
-                </div>
-            </div>
-        {% endfor %}
-    </div>
-</div>
-
-<!-- Tab Switching JavaScript -->
-<script>
-    const tabButtons = document.querySelectorAll('.tab-btn');
-    tabButtons.forEach(btn => {
-        btn.addEventListener('click', function() {
-            const targetTab = this.dataset.tab;
-            
-            // Remove active class from all buttons and tabs
-            tabButtons.forEach(b => {
-                b.classList.remove('active');
-                b.style.backgroundColor = '';
-                b.style.color = '';
-            });
-            document.querySelectorAll('.tab-content').forEach(tab => {
-                tab.classList.remove('active');
-                tab.style.display = 'none';
-            });
-            
-            // Add active class to clicked button and target tab
-            this.classList.add('active');
-            this.style.backgroundColor = '#f9e79f'; // Yellow like Start Battle
-            this.style.color = '#000';
-            document.getElementById(targetTab).classList.add('active');
-            document.getElementById(targetTab).style.display = 'flex';
-        });
-    });
-    
-    // Handle background operations - save tab state before form submission
-    document.addEventListener('submit', function(e) {
-        const form = e.target;
-        const action = form.action;
-        
-        // For background-related forms, save current tab before redirect
-        if (action.includes('delete_background') || action.includes('set_background') || action.includes('create_background')) {
-            const currentTab = document.querySelector('.tab-content.active')?.id;
-            if (currentTab) {
-                localStorage.setItem('activeTab', currentTab);
-            }
-        }
-    });
-    
-    // Restore tab state on page load
-    window.addEventListener('DOMContentLoaded', function() {
-        const savedTab = localStorage.getItem('activeTab');
-        if (savedTab && savedTab === 'backgrounds-tab') {
-            // Switch to backgrounds tab
-            const bgBtn = document.getElementById('backgrounds-tab-btn');
-            if (bgBtn) bgBtn.click();
-            localStorage.removeItem('activeTab');
-        }
-    });
-    
-    // Also restore on page navigation
-    document.addEventListener('DOMContentLoaded', function() {
-        const savedTab = localStorage.getItem('activeTab');
-        if (savedTab && savedTab === 'backgrounds-tab') {
-            const bgBtn = document.getElementById('backgrounds-tab-btn');
-            if (bgBtn) bgBtn.click();
-            localStorage.removeItem('activeTab');
-        }
-    });
-</script>
-
-<!-- IMAGE CROPPER FOR CREATURE PORTRAIT -->
-<script>
-    document.addEventListener('DOMContentLoaded', function() {
+    <script>
+        // Creature Creation Cropper
         const portraitInput = document.getElementById('portrait-input');
         const cropperWrapper = document.getElementById('cropper-wrapper');
         const imageToCrop = document.getElementById('image-to-crop');
         const previewImg = document.getElementById('preview-img');
-        const cropXInput = document.getElementById('crop_x');
-        const cropYInput = document.getElementById('crop_y');
-        const cropWInput = document.getElementById('crop_w');
-        const cropHInput = document.getElementById('crop_h');
+        const previewBox = document.getElementById('preview-box');
+        const hasFrameCheckbox = document.getElementById('has-frame-checkbox');
         
-        let cropper = null;
-        
+        const cropX = document.getElementById('crop_x');
+        const cropY = document.getElementById('crop_y');
+        const cropW = document.getElementById('crop_w');
+        const cropH = document.getElementById('crop_h');
+
+        let cropper;
+
+        if (hasFrameCheckbox) {
+            hasFrameCheckbox.addEventListener('change', function() {
+                if (this.checked) {
+                    previewBox.classList.add('framed');
+                } else {
+                    previewBox.classList.remove('framed');
+                }
+            });
+        }
+
         if (portraitInput) {
             portraitInput.addEventListener('change', function(e) {
-                const file = e.target.files[0];
-                if (!file) {
-                    console.log('No file selected');
-                    return;
-                }
-                
-                console.log('File selected:', file.name);
-                
-                // Create FileReader to load image
-                const reader = new FileReader();
-                reader.onload = function(event) {
-                    console.log('Image loaded');
-                    imageToCrop.src = event.target.result;
-                    previewImg.src = event.target.result;
-                    
-                    // Show cropper wrapper
-                    cropperWrapper.style.display = 'block';
-                    
-                    // Destroy existing cropper if any
-                    if (cropper) {
-                        cropper.destroy();
-                        console.log('Destroyed existing cropper');
-                    }
-                    
-                    // Initialize new cropper
-                    try {
+                const files = e.target.files;
+                if (files && files.length > 0) {
+                    const reader = new FileReader();
+                    reader.onload = function(event) {
+                        cropperWrapper.style.display = 'block';
+                        imageToCrop.src = event.target.result;
+                        
+                        if (cropper) {
+                            cropper.destroy();
+                        }
+                        
                         cropper = new Cropper(imageToCrop, {
-                            aspectRatio: 1,
+                            aspectRatio: NaN,
                             viewMode: 1,
-                            autoCropArea: 0.8,
-                            responsive: true,
-                            restore: true,
-                            guides: true,
-                            center: true,
-                            highlight: true,
-                            cropBoxMovable: true,
-                            cropBoxResizable: true,
-                            toggleDragModeOnDblclick: true,
                             crop(event) {
-                                // Update hidden fields with crop data
-                                const data = cropper.getData(true);
-                                cropXInput.value = data.x;
-                                cropYInput.value = data.y;
-                                cropWInput.value = data.width;
-                                cropHInput.value = data.height;
+                                cropX.value = event.detail.x;
+                                cropY.value = event.detail.y;
+                                cropW.value = event.detail.width;
+                                cropH.value = event.detail.height;
                                 
                                 // Update preview
-                                const canvas = cropper.getCroppedCanvas();
+                                const canvas = cropper.getCroppedCanvas({
+                                    width: 200,
+                                    height: 200
+                                });
                                 previewImg.src = canvas.toDataURL();
-                                console.log('Crop updated:', data);
                             }
                         });
-                        console.log('Cropper initialized successfully');
-                    } catch (error) {
-                        console.error('Failed to initialize Cropper:', error);
-                    }
-                };
-                
-                reader.onerror = function(error) {
-                    console.error('FileReader error:', error);
-                };
-                
-                reader.readAsDataURL(file);
+                    };
+                    reader.readAsDataURL(files[0]);
+                }
             });
-        } else {
-            console.warn('portrait-input element not found');
         }
-    });
-</script>
-
-<style>
-    .tab-btn.active {
-        background-color: var(--primary-container, #c8b198);
-        color: var(--on-primary-container, #1a1410);
-    }
-    
-    .tab-content {
-        display: none;
-    }
-    
-    .tab-content.active {
-        display: flex;
-    }
-</style>
+    </script>
+    <h1>Add Background</h1>
+    <form action="{{ url_for('gm.create_background') }}" method="POST" enctype="multipart/form-data">
+        <p>
+            <label>Name:</label><br>
+            <input type="text" name="name" required>
+        </p>
+        <p>
+            <label>Image:</label><br>
+            <input type="file" name="image" accept="image/*, image/gif" required>
+        </p>
+        <button type="submit">Upload</button>
+    </form>
     <script src="{{ url_for('static', filename='js/gm_board.js') }}"></script>
     <script>
+        // --- UI UTILS (TOASTS & MODALS) ---
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `<span>${message}</span><span class="toast-close">&times;</span>`;
+            container.appendChild(toast);
+            
+            const close = () => {
+                toast.style.animation = 'slideIn 0.3s ease-in reverse';
+                setTimeout(() => toast.remove(), 300);
+            };
+            
+            toast.querySelector('.toast-close').onclick = close;
+            setTimeout(close, 5000);
+        }
+
+        function showConfirm(message, onConfirm) {
+            const overlay = document.createElement('div');
+            overlay.className = 'modal-overlay';
+            overlay.innerHTML = `
+                <div class="modal-content">
+                    <p>${message}</p>
+                    <div class="modal-buttons">
+                        <button class="modal-btn modal-btn-cancel">Cancel</button>
+                        <button class="modal-btn modal-btn-confirm">Confirm</button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(overlay);
+            
+            const close = () => overlay.remove();
+            overlay.querySelector('.modal-btn-cancel').onclick = close;
+            overlay.querySelector('.modal-btn-confirm').onclick = () => {
+                onConfirm();
+                close();
+            };
+        }
+
         const socket = io({
             reconnection: false // Requirement: Redirect to login if server is killed
         }); // <--- ADD THIS LINE
@@ -674,7 +563,7 @@
             });
         }
 
-        // Reset HP Button - enable when battle state changes
+        // Reset HP Button
         const resetHpBtn = document.getElementById('reset-hp-btn');
         if (resetHpBtn) {
             resetHpBtn.addEventListener('click', function() {
@@ -691,19 +580,6 @@
                 });
             });
         }
-        
-        // Update Reset HP button state when battle state changes
-        socket.on('battle_started', function(data) {
-            if (resetHpBtn) {
-                resetHpBtn.disabled = false;
-            }
-        });
-        
-        socket.on('battle_ended', function(data) {
-            if (resetHpBtn) {
-                resetHpBtn.disabled = true;
-            }
-        });
 
         // Finish Fight Button
         const finishFightBtn = document.getElementById('finish-fight-btn');
@@ -765,24 +641,14 @@
                 
                 // If it's a private roll, give it a special background color so the GM knows it was hidden
                 if (data.is_private) {
-                    entry.style.backgroundColor = "#93000a";
-                    entry.style.color = "#ffdad6";
+                    entry.style.backgroundColor = "#ffebee"; // Light red
                 }
                 
-                // Conditional template: private rolls use inherited color; public rolls use gray
-                if (data.is_private) {
-                    entry.innerHTML = `
-                        <strong>${data.roller}</strong> <em>(${data.formula})</em> <span style="color: inherit; font-size:0.8em;">[PRIVATE]</span><br>
-                        <span style="color: inherit;">[${data.rolls.join(', ')}]</span><br>
-                        <strong>Total: ${data.total}</strong>
-                    `;
-                } else {
-                    entry.innerHTML = `
-                        <strong>${data.roller}</strong> <em>(${data.formula})</em><br>
-                        <span style="color: #666;">[${data.rolls.join(', ')}]</span><br>
-                        <strong>Total: ${data.total}</strong>
-                    `;
-                }
+                entry.innerHTML = `
+                    <strong>${data.roller}</strong> <em>(${data.formula})</em> ${data.is_private ? '<span style="color:red; font-size:0.8em;">[PRIVATE]</span>' : ''}<br>
+                    <span style="color: #666;">[${data.rolls.join(', ')}]</span><br>
+                    <strong>Total: ${data.total}</strong>
+                `;
                 gmThrowTracker.prepend(entry);
             }
         });
@@ -799,143 +665,50 @@
         });
 
         // --- HP EDITING LOGIC ---
-        // --- HP EDITING LOGIC (Refactored for Reusability) ---
-        
-        function showHpEditModal(currentVal, entityId, entityType, hpType) {
-            // Create modal overlay
-            const overlay = document.createElement('div');
-            overlay.className = 'hp-edit-overlay';
-            overlay.style.cssText = `
-                position: fixed;
-                top: 0;
-                left: 0;
-                width: 100%;
-                height: 100%;
-                background: rgba(0, 0, 0, 0.7);
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                z-index: 10000;
-            `;
-            
-            const modal = document.createElement('div');
-            modal.style.cssText = `
-                background: #2a2a2a;
-                border: 4px solid #000;
-                border-radius: 0;
-                padding: 20px;
-                min-width: 300px;
-                box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
-            `;
-            
-            const title = document.createElement('h3');
-            title.style.cssText = 'margin: 0 0 15px 0; color: #e5e2e1; font-family: system-ui; font-size: 18px; font-weight: bold;';
-            title.innerText = `Edit ${hpType === 'current' ? 'Current' : 'Max'} HP`;
-            modal.appendChild(title);
-            
-            const inputContainer = document.createElement('div');
-            inputContainer.style.cssText = 'margin-bottom: 15px;';
-            
-            const label = document.createElement('label');
-            label.style.cssText = 'display: block; color: #e5e2e1; margin-bottom: 8px; font-size: 14px;';
-            label.innerText = `${hpType === 'current' ? 'Current' : 'Max'} HP:`;
-            inputContainer.appendChild(label);
-            
-            const input = document.createElement('input');
-            input.type = 'number';
-            input.value = currentVal;
-            input.style.cssText = `
-                width: 100%;
-                padding: 8px 12px;
-                border: 2px solid #000;
-                background: #1a1a1a;
-                color: #e5e2e1;
-                font-size: 16px;
-                box-sizing: border-box;
-            `;
-            inputContainer.appendChild(input);
-            modal.appendChild(inputContainer);
-            
-            const buttonContainer = document.createElement('div');
-            buttonContainer.style.cssText = 'display: flex; gap: 10px;';
-            
-            const saveBtn = document.createElement('button');
-            saveBtn.innerText = 'Save';
-            saveBtn.style.cssText = `
-                flex: 1;
-                padding: 10px;
-                background: #4caf50;
-                color: white;
-                border: 2px solid #000;
-                cursor: pointer;
-                font-weight: bold;
-                font-size: 14px;
-            `;
-            
-            const cancelBtn = document.createElement('button');
-            cancelBtn.innerText = 'Cancel';
-            cancelBtn.style.cssText = `
-                flex: 1;
-                padding: 10px;
-                background: #f44336;
-                color: white;
-                border: 2px solid #000;
-                cursor: pointer;
-                font-weight: bold;
-                font-size: 14px;
-            `;
-            
-            const save = () => {
-                const newVal = parseInt(input.value);
-                if (!isNaN(newVal)) {
-                    socket.emit('update_hp', {
-                        id: entityId,
-                        type: entityType,
-                        hp_type: hpType,
-                        new_val: newVal
-                    });
-                }
-                overlay.remove();
-            };
-            
-            saveBtn.addEventListener('click', save);
-            cancelBtn.addEventListener('click', () => overlay.remove());
-            input.addEventListener('keypress', function(e) {
-                if (e.key === 'Enter') save();
-                if (e.key === 'Escape') overlay.remove();
+        document.querySelectorAll('.editable-hp').forEach(el => {
+            el.addEventListener('click', function(e) {
+                e.stopPropagation(); // Prevent dragging the token while clicking HP
+                
+                // Prevent multiple clicks creating multiple inputs
+                if (this.querySelector('input')) return;
+
+                const currentVal = this.innerText.trim();
+                const input = document.createElement('input');
+                input.type = 'number';
+                input.value = currentVal;
+                input.style.width = '40px';
+                input.style.fontSize = 'inherit';
+                input.style.color = 'black';
+
+                // Replace text with input
+                this.innerHTML = '';
+                this.appendChild(input);
+                input.focus();
+
+                // Handle saving
+                const saveHp = () => {
+                    const newVal = parseInt(input.value);
+                    if (!isNaN(newVal)) {
+                        this.innerText = newVal; // Optimistic UI update
+                        socket.emit('update_hp', {
+                            id: this.dataset.id,
+                            type: this.dataset.type,
+                            hp_type: this.dataset.hpType,
+                            new_val: newVal
+                        });
+                    } else {
+                        this.innerText = currentVal; // Revert if invalid
+                    }
+                };
+
+                input.addEventListener('blur', saveHp);
+                input.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter') {
+                        input.blur();
+                    }
+                });
             });
-            
-            buttonContainer.appendChild(saveBtn);
-            buttonContainer.appendChild(cancelBtn);
-            modal.appendChild(buttonContainer);
-            
-            overlay.appendChild(modal);
-            document.body.appendChild(overlay);
-            input.focus();
-            input.select();
-        }
-        
-        // Use event delegation for both initial and dynamically-added HP elements
-        document.addEventListener('click', function(e) {
-            const el = e.target;
-            if (el.classList && el.classList.contains('editable-hp')) {
-                e.stopPropagation();
-                
-                // Prevent multiple clicks
-                if (document.querySelector('.hp-edit-overlay')) return;
-                
-                // Use textContent instead of innerText to get just the text, not rendered content
-                const currentVal = (el.textContent || el.innerText || '').trim();
-                const entityId = el.dataset.id;
-                const entityType = el.dataset.type;
-                const hpType = el.dataset.hpType;
-                
-                showHpEditModal(currentVal, entityId, entityType, hpType);
-            }
         });
-        
-        // Initial attachment is no longer needed since we use event delegation
-        // But keep the listener count manageable by not re-attaching on every update
 
         // --- UNDO HP LOGIC ---
         document.querySelectorAll('.undo-hp-btn').forEach(btn => {
@@ -1014,16 +787,7 @@
 
         socket.on('curtain_toggled', function(data) {
             if (toggleCurtainBtn) {
-                const newText = data.curtain_dropped ? 'Raise Curtain' : 'Drop Curtain';
-                toggleCurtainBtn.innerText = newText;
-                // Change color: Raise Curtain (yellow), Drop Curtain (gray)
-                if (data.curtain_dropped) {
-                    toggleCurtainBtn.style.backgroundColor = '#f9e79f';
-                    toggleCurtainBtn.style.color = '#000';
-                } else {
-                    toggleCurtainBtn.style.backgroundColor = '#d0d0d0';
-                    toggleCurtainBtn.style.color = '#000';
-                }
+                toggleCurtainBtn.innerText = data.curtain_dropped ? 'Raise Curtain' : 'Drop Curtain';
             }
             // Update visibility of "Remove" buttons and resize handles
             const isBattle = document.getElementById('combat-tracker-panel').style.opacity !== '0.5';
@@ -1035,19 +799,6 @@
 
             // Update "Add Creature" buttons state
             document.querySelectorAll('.add-creature-btn').forEach(btn => {
-                if (showControls) {
-                    btn.disabled = false;
-                    btn.style.opacity = '1';
-                    btn.style.cursor = 'pointer';
-                } else {
-                    btn.disabled = true;
-                    btn.style.opacity = '0.5';
-                    btn.style.cursor = 'not-allowed';
-                }
-            });
-            
-            // Update "Set as Background" buttons state
-            document.querySelectorAll('[data-testid^="btn-set-background-"]').forEach(btn => {
                 if (showControls) {
                     btn.disabled = false;
                     btn.style.opacity = '1';
@@ -1096,20 +847,6 @@
                     el.style.display = 'none';
                 });
                 document.querySelectorAll('.add-creature-btn').forEach(btn => {
-                    btn.disabled = true;
-                    btn.style.opacity = '0.5';
-                    btn.style.cursor = 'not-allowed';
-                });
-                
-                // Also disable "Set as Background" buttons and Edit links when curtain is up
-                document.querySelectorAll('[data-testid^="btn-set-background-"]').forEach(btn => {
-                    btn.disabled = true;
-                    btn.style.opacity = '0.5';
-                    btn.style.cursor = 'not-allowed';
-                });
-                
-                // Disable Edit buttons (they're in links)
-                document.querySelectorAll('.creatures-tab button:contains("Edit")').forEach(btn => {
                     btn.disabled = true;
                     btn.style.opacity = '0.5';
                     btn.style.cursor = 'not-allowed';
@@ -1277,10 +1014,10 @@
                     const inlineStyle = char.has_frame ? `border-color: ${turnBorderColor} !important; border-style: solid !important; border-width: 3px !important;` : 'border: none !important;';
                     
                     let imageHtml = '';
-                    if (char.portrait_url) {
-                        imageHtml = `<img src="${char.portrait_url}" alt="${char.name}" id="img-character-${char.id}" class="${frameClass} ${char.current_hp < 0 ? 'grayscale' : ''}" style="${inlineStyle} width: 100%; height: 100%;">`;
+                    if (char.image_path) {
+                        imageHtml = `<img src="/static/${char.image_path}" alt="${char.name}" id="img-character-${char.id}" class="${frameClass} ${char.current_hp < 0 ? 'grayscale' : ''}" style="${inlineStyle} width: 100%; height: 100%;">`;
                     } else {
-                        imageHtml = `<div id="img-character-${char.id}" style="width: 100%; height: 100%; background: #333; border: 2px solid ${turnBorderColor}; border-radius: 0px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: white;">${char.name.substring(0,3)}</div>`;
+                        imageHtml = `<div id="img-character-${char.id}" style="width: 100%; height: 100%; background: #333; border: 2px solid ${turnBorderColor}; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; color: white;">${char.name.substring(0,3)}</div>`;
                     }
 
                     const tokenHtml = `
@@ -1292,9 +1029,9 @@
                         height: 15%; 
                         z-index: 30;">
                         
-                        <div class="absolute top-[-25px] left-1/2 transform -translate-x-1/2 border-2 border-black bg-surface text-on-surface px-1.5 py-0.5 text-xs whitespace-nowrap z-40 rounded-none" style="box-shadow: 0 2px 4px rgba(0,0,0,0.5);">
+                        <div style="position: absolute; top: -25px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); color: white; padding: 2px 5px; font-size: 14px; border-radius: 3px; white-space: nowrap; z-index: 40;">
                             HP: <span class="editable-hp" data-id="${char.id}" data-type="character" data-hp-type="current" style="cursor: pointer; border-bottom: 1px dashed #888; padding: 0 2px;" title="Click to edit current HP">${char.current_hp}</span> / <span class="editable-hp" data-id="${char.id}" data-type="character" data-hp-type="max" style="cursor: pointer; border-bottom: 1px dashed #888; padding: 0 2px;" title="Click to edit max HP">${char.max_hp}</span>
-                            <button class="undo-hp-btn" data-id="${char.id}" data-type="character" class="text-xs py-0.5 px-1 bg-surface text-on-surface border-1 border-black rounded-none cursor-pointer" onmousedown="event.stopPropagation();">Undo</button>
+                            <button class="undo-hp-btn" data-id="${char.id}" data-type="character" style="font-size: 10px; padding: 1px 3px; margin-left: 5px; background: #555; border:none; color:white; cursor:pointer;" onmousedown="event.stopPropagation();">Undo</button>
                         </div>
 
                         <div style="position: relative; width: 100%; height: 100%;">
@@ -1306,7 +1043,7 @@
                                 ${char.current_hp === 0 ? 'KO' : (char.current_hp < 0 ? 'DEAD' : '')}
                             </div>
 
-                            <div style="position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); padding: 2px 5px; border-radius: 0px; font-size: 12px; color: #e5e2e1; white-space: nowrap;">
+                            <div style="position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); padding: 2px 5px; border-radius: 3px; font-size: 12px; color: white; white-space: nowrap;">
                                 ${char.name}
                             </div>
                         </div>
@@ -1444,8 +1181,6 @@
                 });
             }
         });
-        </script>
-        </aside>
-    </main>
+    </script>
 </body>
 </html>
