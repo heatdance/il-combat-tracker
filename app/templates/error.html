@@ -1,45 +1,115 @@
 <!DOCTYPE html>
-<html>
+<html class="dark" lang="en">
 <head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
     <title>Error {{ error_code }}</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&family=Inter:wght@400;700&family=Space+Grotesk:wght@300;700&display=swap" rel="stylesheet"/>
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "outline": "#989178",
+                        "outline-variant": "#4c4732",
+                        "secondary-container": "#604403",
+                        "tertiary": "#ffedeb",
+                        "on-error-container": "#ffdad6",
+                        "surface-dim": "#131313",
+                        "on-tertiary-container": "#b12317",
+                        "error-container": "#93000a",
+                        "primary-fixed": "#ffe258",
+                        "surface-container-high": "#2a2a2a",
+                        "on-primary": "#393000",
+                        "on-secondary": "#412d00",
+                        "surface-bright": "#393939",
+                        "surface-container": "#20201f",
+                        "on-surface": "#e5e2e1",
+                        "surface-container-lowest": "#0e0e0e",
+                        "on-background": "#e5e2e1",
+                        "background": "#131313",
+                        "surface-variant": "#353535",
+                        "surface-container-highest": "#353535",
+                        "surface-container-low": "#1c1b1b",
+                        "on-surface-variant": "#cfc6ac",
+                        "primary": "#fff1c1",
+                        "error": "#ffb4ab",
+                        "surface": "#131313",
+                        "on-error": "#690005",
+                        "secondary": "#e9c176",
+                        "primary-container": "#f5d41e",
+                    },
+                    fontFamily: {
+                        "headline": ["Newsreader"],
+                        "body": ["Inter"],
+                        "label": ["Space Grotesk"]
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0px"
+                    },
+                },
+            },
+        }
+    </script>
     <style>
-        body { font-family: sans-serif; text-align: center; padding: 50px; }
-        .error-container { border: 1px solid #ccc; padding: 20px; display: inline-block; border-radius: 8px; background-color: #f9f9f9; }
-        h1 { color: #d9534f; }
-        a.button { display: inline-block; margin-top: 20px; padding: 10px 20px; background-color: #007bff; color: white; text-decoration: none; border-radius: 5px; }
-        a.button:hover { background-color: #0056b3; }
+        .grain-overlay {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.04;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
     </style>
 </head>
-<body data-session-state="{{ session_state }}">
-    <div class="error-container">
-        <h1>Error {{ error_code }}</h1>
-        <p>{{ error_message }}</p>
-        
-        {% if error_code == 429 %}
-            <div id="timer-container">
-                <p>Please wait <span id="countdown">60</span> seconds before returning.</p>
-            </div>
-            <a href="/" id="safety-button" class="button" style="display: none;">Return to Safety</a>
-            
-            <script>
-                let seconds = 60;
-                const countdownEl = document.getElementById('countdown');
-                const buttonEl = document.getElementById('safety-button');
-                const timerContainer = document.getElementById('timer-container');
+<body class="font-body bg-background text-on-background min-h-screen flex flex-col items-center justify-center px-6 py-12" data-session-state="{{ session_state }}">
+    <div class="grain-overlay"></div>
 
-                const interval = setInterval(() => {
-                    seconds--;
-                    countdownEl.innerText = seconds;
-                    if (seconds <= 0) {
-                        clearInterval(interval);
-                        timerContainer.style.display = 'none';
-                        buttonEl.style.display = 'inline-block';
-                    }
-                }, 1000);
-            </script>
+    <div class="relative z-10 w-full max-w-lg flex flex-col gap-6">
+
+        <!-- Error code heading -->
+        <h1 class="font-headline text-6xl font-black uppercase tracking-tighter text-error">
+            ERROR {{ error_code }}
+        </h1>
+
+        <!-- Error message banner -->
+        <div class="bg-error-container border-l-4 border-error text-on-error-container p-4 font-label text-sm uppercase tracking-widest shadow-[4px_4px_0px_0px_rgba(0,0,0,0.8)]">
+            {{ error_message }}
+        </div>
+
+        <!-- Rate limit countdown (429 only) -->
+        {% if error_code == 429 %}
+        <div id="timer-container" class="font-label text-sm text-on-surface-variant uppercase tracking-widest">
+            Please wait <span id="countdown" class="text-primary-container font-bold">60</span> seconds before returning.
+        </div>
+        <a href="/" id="safety-button"
+           class="hidden self-start font-label font-bold text-sm uppercase tracking-widest bg-primary-container text-on-primary px-6 py-3 shadow-[4px_4px_0px_0px_rgba(0,0,0,0.8)] hover:bg-primary transition-colors">
+            Return to Safety
+        </a>
+        <script>
+            let seconds = 60;
+            const countdownEl = document.getElementById('countdown');
+            const buttonEl = document.getElementById('safety-button');
+            const timerContainer = document.getElementById('timer-container');
+            const interval = setInterval(() => {
+                seconds--;
+                countdownEl.innerText = seconds;
+                if (seconds <= 0) {
+                    clearInterval(interval);
+                    timerContainer.style.display = 'none';
+                    buttonEl.classList.remove('hidden');
+                }
+            }, 1000);
+        </script>
         {% else %}
-            <a href="/" class="button">Return to Safety</a>
+        <a href="/"
+           class="self-start font-label font-bold text-sm uppercase tracking-widest bg-primary-container text-on-primary px-6 py-3 shadow-[4px_4px_0px_0px_rgba(0,0,0,0.8)] hover:bg-primary transition-colors">
+            Return to Safety
+        </a>
         {% endif %}
+
     </div>
 </body>
 </html>

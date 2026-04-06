@@ -71,7 +71,6 @@
             font-size: 12px; white-space: nowrap; z-index: 20; border: 1px solid #4c4732;
             display: flex; flex-direction: column; align-items: center;
         }
-        #pr-toggle-btn.pr-active { background: #f5d41e; color: #131313; border-color: #f5d41e; }
     </style>
 </head>
 <body class="font-body h-screen flex flex-col overflow-hidden min-w-[1280px]" data-session-state="{{ session_state }}">
@@ -213,10 +212,6 @@
                 <div class="flex items-stretch gap-2">
                     <input type="text" id="dice-formula" value="1d20" placeholder="1d20"
                            class="flex-1 bg-surface-container-lowest border-2 border-outline-variant text-on-surface font-label text-sm text-center px-2 py-2 focus:border-primary-container focus:outline-none">
-                    <button id="pr-toggle-btn" title="Private Roll — masks your roll from others"
-                            class="font-label font-bold text-xs uppercase border-2 border-outline-variant text-outline px-3 py-2 hover:border-primary-container hover:text-primary-container transition-colors" aria-pressed="false">
-                        PR
-                    </button>
                     <button id="roll-dice-btn"
                             class="font-label font-bold text-sm uppercase bg-primary-container text-on-primary px-4 py-2 hover:bg-outline transition-colors">
                         ROLL
@@ -245,16 +240,7 @@
 
         socket.onAny((event, ...args) => { console.log(`[WS] ${event}`, args); });
 
-        // --- PR TOGGLE ---
-        let isPrivateRoll = false;
-        const prToggleBtn = document.getElementById('pr-toggle-btn');
-        if (prToggleBtn) {
-            prToggleBtn.addEventListener('click', function() {
-                isPrivateRoll = !isPrivateRoll;
-                this.setAttribute('aria-pressed', isPrivateRoll);
-                this.classList.toggle('pr-active', isPrivateRoll);
-            });
-        }
+
 
         const rollBtn = document.getElementById('roll-btn');
         if (rollBtn) {
@@ -318,7 +304,7 @@
             rollDiceBtn.addEventListener('click', function() {
                 const formula = diceFormulaInput.value.trim() || '1d20';
                 if (!/^\d+d\d+$/.test(formula)) { showToast("Please use the format NdE (e.g. 2d6 or 1d20)", "error"); return; }
-                socket.emit('roll_dice', { formula: formula, is_private: isPrivateRoll });
+                socket.emit('roll_dice', { formula: formula, is_private: false });
             });
         }
 

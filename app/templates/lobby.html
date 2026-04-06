@@ -103,9 +103,8 @@
 
         {% with messages = get_flashed_messages(with_categories=true) %}
           {% if messages %}
-            {% for category, message in messages %}
-              <div class="mb-4 bg-error-container border-l-4 border-error text-error p-3 font-label text-xs font-bold uppercase tracking-widest w-full max-w-md">{{ message }}</div>
-            {% endfor %}
+            {% set category, message = messages|last %}
+            <div class="mb-4 bg-error-container border-l-4 border-error text-error p-3 font-label text-xs font-bold uppercase tracking-widest w-full max-w-md">{{ message }}</div>
           {% endif %}
         {% endwith %}
 

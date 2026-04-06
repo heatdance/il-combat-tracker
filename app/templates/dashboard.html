@@ -724,6 +724,19 @@
                 .then(data => {
                     if(data.status === 'success') {
                         showToast("Turn ended.", "success");
+                        // Immediately update round/side from response
+                        const roundEl = document.getElementById('gm-round-number');
+                        const sideEl = document.getElementById('gm-side-name');
+                        if (roundEl) roundEl.innerText = data.current_round;
+                        if (sideEl) {
+                            if (data.current_side === 'party') {
+                                sideEl.innerText = 'Party';
+                                sideEl.style.color = '#f5d41e';
+                            } else {
+                                sideEl.innerText = 'Enemies';
+                                sideEl.style.color = '#93000a';
+                            }
+                        }
                     } else {
                         showToast(data.message, "error");
                     }

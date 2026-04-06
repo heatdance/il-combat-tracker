@@ -303,9 +303,19 @@
                 });
             }
 
-            // Show/hide Join Battle button
+            // Show/hide Join Battle button and update status message accordingly
+            const spectatorMsg = document.getElementById('spectator-msg');
             if (joinContainer) {
-                joinContainer.style.display = data.players.length < 4 ? 'block' : 'none';
+                const hasSlot = data.players.length < 4;
+                joinContainer.style.display = hasSlot ? 'block' : 'none';
+                if (spectatorMsg) {
+                    if (hasSlot) {
+                        spectatorMsg.style.display = 'none';
+                    } else {
+                        spectatorMsg.innerHTML = '<span class="text-secondary">Battle is full. Waiting for a slot...</span>';
+                        spectatorMsg.style.display = '';
+                    }
+                }
             }
         });
 
@@ -387,7 +397,7 @@
         socket.on('kicked_from_battle', function() { window.location.href = "{{ url_for('player.characters') }}?kicked=true"; });
 
         socket.on('promoted_to_player', function() {
-            showToast("You have been promoted to a player! Redirecting...", "success");
+            showToast("The GM has added you to the battle! Please select a character.", "success");
             setTimeout(() => {
                 const form = document.createElement('form');
                 form.method = 'POST';

@@ -564,7 +564,7 @@ def end_turn():
     db.session.commit()
     current_app.logger.info(f"GM {current_user.username} ended {old_side} turn. Now {game_session.current_side} turn. Round: {game_session.current_round}")
     socketio.emit('turn_changed', {'current_side': game_session.current_side, 'current_round': game_session.current_round}, room='battle_room')
-    return jsonify({"status": "success"})
+    return jsonify({"status": "success", "current_round": game_session.current_round, "current_side": game_session.current_side})
 
 @gm_bp.route('/reset_hp', methods=['POST'])
 @login_required
