@@ -47,11 +47,29 @@ venv\Scripts\activate        # Windows
 # source venv/bin/activate   # macOS/Linux
 
 pip install -r requirements.txt
+```
 
+### Database (required on first clone)
+
+The app uses SQLite at **`instance/site.db`** (the `instance/` folder is **not** in git, so you start with no database). If you run the server before creating tables, you will see errors such as:
+
+`(sqlite3.OperationalError) no such table: game_session`
+
+From the **project root**, after installing dependencies, initialize the database once:
+
+```bash
+python scripts/init_db.py
+```
+
+This creates all tables and seeds default users (including a GM user **gm** and players **user1** through **user5**; passwords are set in the script — see `scripts/init_db.py`). Then start the app:
+
+```bash
 flask --app app/app.py run --debug
 ```
 
 Open [http://localhost:5000](http://localhost:5000). Set `SECRET_KEY` in `.env` for production.
+
+**Note:** Deleting `instance/site.db` means you must run `python scripts/init_db.py` again (or otherwise recreate tables).
 
 ## Tests
 
