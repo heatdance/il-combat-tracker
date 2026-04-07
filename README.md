@@ -29,11 +29,14 @@ A web-based combat tracker for the a custom TTRPG: Flask + SQLAlchemy + Socket.I
 
 ## Tech stack
 
-- Python 3, Flask, Flask-Login, Flask-SocketIO, SQLAlchemy, SQLite (`instance/site.db`)
+- **Python:** **3.11+** (local development is tested on **3.12**; use the same major.minor in your venv as in production when possible).
+- Flask, Flask-Login, Flask-SocketIO, Flask-Limiter, SQLAlchemy, SQLite (`instance/site.db`); portrait uploads use **Pillow** (`PIL`).
 - Tailwind (CDN) on HTML templates; shared styles in `app/static/css/ui.css`
 - Client utilities: `app/static/js/ui_utils.js` (toasts, confirm modal, disconnect overlay)
 
 ## Setup
+
+Use a **Python 3.11+** interpreter (`python --version`). Then:
 
 ```bash
 git clone <repo-url>
@@ -64,7 +67,7 @@ pytest tests/e2e/             # E2E (if present)
 
 1. Skim **`docs/requirements-done.md`** so you know what the app already promises.
 2. Check **`docs/known-issues-to-do.md`** — don’t duplicate a known bug; consider fixing one if it matches your goal.
-3. For **user-visible text** (buttons, errors, flashes), use **`docs/UI-COPY-INVENTORY.md`** so wording stays consistent across templates and server messages.
+3. For **user-visible text** (buttons, errors, flashes), keep wording consistent with existing templates and with `flash()` / `jsonify()` messages in routes and events.
 4. Larger direction items live in **`docs/context/BACKLOG.md`** (coordinate with the author if you pick something big).
 
 ### Branching (recommended)
@@ -98,5 +101,5 @@ pytest tests/e2e/             # E2E (if present)
 ### Short default rules
 
 - Prefer **small, focused** changes; preserve `data-testid`, route names, and Socket.IO contracts unless you are intentionally versioning an API.
-- For copy or tone, start from **`docs/UI-COPY-INVENTORY.md`**.
+- For copy or tone, match existing screens and shared server messages (routes, `app/events/`).
 - See **`docs/context/BACKLOG.md`** for larger initiatives (Playwright E2E, initiative-on-player-side, etc.).
