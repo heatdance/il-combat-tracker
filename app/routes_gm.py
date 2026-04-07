@@ -526,7 +526,7 @@ def start_battle():
             current_app.logger.warning(f"GM {current_user.username} attempt to start battle failed: Already active.")
             return jsonify({"status": "error", "message": "Battle is already active"}), 400
     current_app.logger.warning(f"GM {current_user.username} attempt to start battle failed: No active session.")
-    return jsonify({"status": "error", "message": "No active session found"}), 400
+    return jsonify({"status": "error", "message": "No active session"}), 400
 
 @gm_bp.route('/end_turn', methods=['POST'])
 @login_required

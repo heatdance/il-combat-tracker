@@ -1,6 +1,6 @@
-# Mork Borg Combat Tracker
+# IL Combat Tracker
 
-A web-based combat tracker for the **Mork Borg** TTRPG: Flask + SQLAlchemy + Socket.IO, with a AI-generated (Stitch by Google) UI (Tailwind, brutalist chrome, dark “grain” shell).
+A web-based combat tracker for the a custom TTRPG: Flask + SQLAlchemy + Socket.IO, with an AI-generated UI (Stitch by Google).
 
 ## Author
 
@@ -26,7 +26,6 @@ A web-based combat tracker for the **Mork Borg** TTRPG: Flask + SQLAlchemy + Soc
 | `docs/requirements-to-do.md` | Placeholder pointer; backlog is empty for “must ship” items. |
 | `docs/known-issues-to-do.md` | Active bugs / tech debt (e.g. GM reconnect, portrait drift KI-09). |
 | `docs/context/BACKLOG.md` | Prioritized future work (FE/BE/test refactors, initiative redesign, etc.). |
-| `docs/UI-COPY-INVENTORY.md` | **All meaningful user-visible copy** grouped by screen (plus maintainer file index). |
 
 ## Tech stack
 

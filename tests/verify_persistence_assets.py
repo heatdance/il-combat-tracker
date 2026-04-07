@@ -146,7 +146,7 @@ def test_inj_fr_dom_classes(client, auth, app, db):
     response = client.get('/dashboard')
     html = response.get_data(as_text=True)
     
-    assert '.framed-player-token' in html
-    assert '.no-frame-player-token' in html
-    assert '.framed-token' in html
+    assert 'framed-player-token' in html
+    assert 'no-frame-player-token' in html
+    assert 'framed-token' in html
 

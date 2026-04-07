@@ -72,7 +72,7 @@ def create_character():
     # Players can create up to 3 characters. GMs have no limit.
     if current_user.role != 'gm' and len(current_user.characters) >= 3:
         current_app.logger.warning(f"SECURITY: User {current_user.username} (ID: {current_user.id}) attempted to create character beyond limit (3).")
-        flash("You have reached the maximum number of characters (3).", "error")
+        flash("Maximum number of characters (3)", "error")
         return redirect(url_for('player.characters'))
 
     if request.method == 'POST':
@@ -85,7 +85,7 @@ def create_character():
             
         # Uniqueness check
         if Character.query.filter_by(name=name).first():
-            flash(f"A character named '{name}' already exists. Please pick a unique name.", "error")
+            flash(f"A character named '{name}' already exists.", "error")
             return redirect(url_for('player.create_character'))
 
         try:
@@ -152,7 +152,7 @@ def edit_character(character_id):
         
         # Uniqueness check (excluding self)
         if Character.query.filter(Character.name == new_name, Character.id != character_id).first():
-            flash(f"A character named '{new_name}' already exists. Please pick a unique name.", "error")
+            flash(f"A character named '{new_name}' already exists.", "error")
             return redirect(url_for('player.edit_character', character_id=character_id))
 
         try:

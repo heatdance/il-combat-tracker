@@ -1,34 +1,28 @@
-# Cursor HOW-TO: Agents & Keywords
+# Cursor HOW-TO
 
-This workspace uses a structured system of **Personas** (Rules) and **Pipelines** (Skills) to handle development tasks.
+Work only in the **project root**. Defaults: **`global/global-mentorship.mdc`**. Enforcement: **`global/global-router.mdc`**.
 
-## 1. Quick Invocation Keywords
+One **keyword** per pipeline — start your message with **`KEYWORD:`** (include the colon) and run that pipeline from Phase 1:
 
-Start your message with one of these keywords to trigger the corresponding agent and its mandatory pipeline.
+| Keyword | Pipeline |
+| :--- | :--- |
+| **AUDIT:** | `pipelines/pipeline-audit.mdc` |
+| **DEV:** | `pipelines/pipeline-tutor.mdc` |
+| **THINKER:** | `pipelines/pipeline-thinker.mdc` |
+| **QA:** | `pipelines/pipeline-qa.mdc` |
+| **GENERAL:** | `pipelines/pipeline-general.mdc` |
+| **IMPLEMENT:** | `pipelines/pipeline-dev.mdc` |
 
-| Keyword | Agent Persona | Primary Task |
-| :--- | :--- | :--- |
-| **ANALYST:** | `persona-analyst` | Requirements, User Stories, Data Modeling |
-| **DESIGNER:** | `persona-designer` | UI/UX Review, Design-to-Code Audit |
-| **AUDIT:** | `persona-analyst` | Deep consistency check of requirements vs. code |
-| **DEV:** | `persona-tutor` | Mentorship, Code Review (Teaches, doesn't just code) |
-| **SENIOR:** | `persona-architect` | High-stakes refactoring, debugging (Scientific Method) |
-| **TEST-PLAN:** | `persona-qa` | **(New)** 12-step Coverage Matrix generation |
-| **TEST-RUN:** | `persona-qa` | Implementation of pytest/Playwright automation |
+**AUDIT** — Inspect code, docs, or design; trace claims to sources; red-team; one structured, sourced report.
 
-## 2. Folder Structure
+**DEV** — Mentor flow: teach, review, scaffold; no autonomous rewrite of project app code unless the user opts in.
 
-- **`.cursor/rules/`**: Defines **Who** the agent is.
-    - `global/`: Global rules (Mentorship defaults, Router).
-    - `persona/`: Specific agent roles (Analyst, QA, Architect).
-    - `domain/`: Game-specific rules (Mork Borg).
-- **`.cursor/skills/`**: Defines **How** the agent works.
-    - `audit/`: Alignment and consistency checks.
-    - `development/`: Tutoring and Scientific Method pipelines.
-    - `qa/`: Coverage matrix and automation pipelines.
+**THINKER** — Analysis or planning (features, architecture, decisions); temp artifacts and validation; not a substitute for **IMPLEMENT:**.
 
-## 3. Core Constraints
+**QA** — Tests and verification only; pipeline picks WRITE vs VERIFY from your wording; does not edit app source except as the pipeline allows.
 
-- **Target Directory**: All development MUST happen within the root directory.
-- **Mentorship Mode**: By default, agents teach and review. Use **"implement this"** or **"write code for me"** to opt-in to direct implementation.
-- **Subprocesses**: The `TEST:` keyword triggers an autonomous 4-phase subprocess workflow.
+**GENERAL** — Internal draft → validation → final answer; does not alone authorize editing application code (see mentorship).
+
+**IMPLEMENT** — Autonomous task delivery: implement, test, document per pipeline; use when you want full repo work without tutor gates.
+
+Otherwise **`@pipelines/<file>.mdc`**. **Keyword** overrides a conflicting `@`. If **`Task`** is unavailable, run validation phases **inline** (`[PHASE N: NAME]`).

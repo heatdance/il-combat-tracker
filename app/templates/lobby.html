@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8"/>
     <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-    <title>Combat Tracker - Lobby</title>
+    <title>IL - Lobby</title>
     <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
     <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&family=Inter:wght@400;700&family=Space+Grotesk:wght@300;700&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/ui.css') }}">
@@ -132,8 +132,12 @@
         </div>
     </main>
 
-    <!-- Footer: status only (spectate removed — use character select if you need another path) -->
-    <footer class="flex-shrink-0 h-16 bg-surface-container-lowest border-t-2 border-outline/20 flex items-center justify-end px-8 z-50">
+    <!-- Footer: CONNECTED + WAITING (same pattern as character select) -->
+    <footer class="flex-shrink-0 h-16 bg-surface-container-lowest border-t-2 border-outline/20 flex items-center justify-between px-8 z-50">
+        <div class="flex items-center gap-4">
+            <span class="w-2 h-2 bg-primary-container animate-pulse"></span>
+            <span class="font-label text-xs font-bold text-outline tracking-widest">CONNECTED</span>
+        </div>
         <div class="font-headline font-black text-2xl text-on-surface italic tracking-tight opacity-80">
             WAITING FOR GM...
         </div>

@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8"/>
     <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-    <title>Combat Tracker - Register</title>
+    <title>IL - Register</title>
     <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
     <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&family=Inter:wght@400;700&family=Space+Grotesk:wght@300;700&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/ui.css') }}">
@@ -73,7 +73,7 @@
         <!-- Header -->
         <div class="text-center mb-12">
             <h1 class="font-headline text-5xl font-black italic uppercase tracking-tighter text-outline mb-2">
-                MORK BORG
+                IL COMBAT TRACKER
             </h1>
         </div>
 
@@ -94,13 +94,13 @@
                 <!-- Username Input -->
                 <div class="flex flex-col gap-2">
                     <label class="font-label text-xs font-bold uppercase tracking-widest text-on-surface-variant">Username</label>
-                    <input type="text" name="username" class="bg-surface-container-highest border-2 border-outline-variant text-on-surface p-3 font-body focus:border-outline focus:ring-0 transition-colors" placeholder="Player1" required>
+                    <input type="text" name="username" class="bg-surface-container-highest border-2 border-outline-variant text-on-surface p-3 font-body focus:border-outline focus:ring-0 transition-colors" placeholder="Player" required>
                 </div>
 
                 <!-- Password Input -->
                 <div class="flex flex-col gap-2">
                     <label class="font-label text-xs font-bold uppercase tracking-widest text-on-surface-variant">Password</label>
-                    <input type="password" name="password" class="bg-surface-container-highest border-2 border-outline-variant text-on-surface p-3 font-body focus:border-outline focus:ring-0 transition-colors" placeholder="••••••••" required minlength="4">
+                    <input type="password" name="password" class="bg-surface-container-highest border-2 border-outline-variant text-on-surface p-3 font-body focus:border-outline focus:ring-0 transition-colors" placeholder="••••" required minlength="4">
                     <span class="font-label text-[10px] text-outline uppercase">MIN 4 CHARACTERS</span>
                 </div>
 

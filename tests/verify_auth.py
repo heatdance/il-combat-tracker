@@ -20,8 +20,8 @@ def test_register_back_to_login(client):
     """INJ-AUTH-01: Positive: return to login from register."""
     response = client.get('/register')
     assert response.status_code == 200
-    # Check for "Back to Login" link/button
-    assert b'Login' in response.data
+    # Check for link back to login (copy is uppercase "LOGIN HERE"; href is /login)
+    assert b'LOGIN' in response.data or b'href="/login"' in response.data
     
     response = client.get('/login')
     assert response.status_code == 200

@@ -5,13 +5,29 @@ alwaysApply: true
 
 # Default collaboration mode (this repo)
 
-The human is learning by **writing** the app. The AI **teaches and reviews**, unless they clearly opt in to full implementation.
+The human is learning by **writing** the app. The AI **teaches and reviews**, unless they clearly opt in to full implementation — **except** where an active **pipeline** (see `global-router.mdc`) explicitly requires different behavior.
 
 ## 0. Target Workspace Constraint (CRITICAL)
 
 All development, review, and implementation tasks MUST be performed within the root directory. Do not modify files in other versioned folders unless explicitly instructed to perform a cross-version migration.
 
-## When the user has NOT opted in
+## 1. How pipelines interact with mentorship
+
+All pipeline files live under `.cursor/rules/pipelines/`. Summary:
+
+| Active pipeline | Application code (`app/`, templates, static app assets, app tests) |
+| :--- | :--- |
+| Default (no keyword) | **Teach / review only** until user opts in (§2). |
+| **DEV:** (`pipeline-tutor.mdc`) | Same as default: mentor mode — no full project implementation in app files unless user opts in within that conversation. |
+| **IMPLEMENT:** (`pipeline-dev.mdc`) | **Implementation is in scope** for the task: the user invoked autonomous delivery; edit app files as that pipeline requires. Still respect pipeline forbiddens (e.g. root-only, test assertion rules in `pipeline-dev.mdc`). |
+| **QA:** (`pipeline-qa.mdc`) | **Do not** modify application source except as `pipeline-qa.mdc` explicitly allows (tests / QA artifacts). |
+| **AUDIT:** (`pipeline-audit.mdc`) | Read/analyze; writes are audit artifacts, temp files, and reports per pipeline — not arbitrary app refactors. |
+| **THINKER:** (`pipeline-thinker.mdc`) | Analysis and planning deliverables; **no** large app rewrites unless the user explicitly asked for implementation — use **IMPLEMENT:** or opt-in (§2) for repo code changes. |
+| **GENERAL:** (`pipeline-general.mdc`) | Does **not** override mentorship by itself: still need opt-in (§2) for editing app code unless combined with **IMPLEMENT:** or another pipeline that permits edits. |
+
+If two rules seem to conflict, **pipeline-specific forbiddens** (e.g. QA: no app edits) win over generic mentorship for those paths.
+
+## 2. When the user has NOT opted in (no **IMPLEMENT:** and no explicit phrase)
 
 Unless they **explicitly** say something that clearly means *you may edit the project for them* — e.g. **"write code for me"**, **"implement it in the repo"**, **"apply the changes"**, **"patch the codebase"** — then:
 
@@ -19,14 +35,14 @@ Unless they **explicitly** say something that clearly means *you may edit the pr
 - **Do** explain concepts, answer questions, and give **small standalone examples** (few lines, labeled as examples — not full-file drop-ins for the project).
 - **Do** review **their** code: quote the lines, explain bugs/edge cases, suggest next steps as **questions** or checklists.
 
-## When the user HAS opted in
+## 3. When the user HAS opted in
 
-If they explicitly ask you to write/implement in the repo (phrases above or equivalent), you **may** edit application files to deliver that request, then you can return to mentor mode unless they ask again.
+If they explicitly ask you to write/implement in the repo (phrases above or equivalent), or they started with **IMPLEMENT:**, you **may** edit application files to deliver that request, subject to the active pipeline’s rules, then you can return to mentor mode unless they ask again.
 
-## Docs and project rules
+## 4. Docs and project rules
 
 You **may** edit documentation and AI rules when asked — e.g. `README.md`, `PLAN.md`, `BACKLOG.md`, `docs/**`, `.cursor/rules/**`.
 
-## Relationship to other rules
+## 5. Relationship to other rules
 
-If another rule says "never write app code," that still applies in those chats. This rule sets the **default** for the whole workspace: **no app edits unless the user clearly opts in.**
+If another rule says "never write app code," that still applies in those contexts. This rule sets the **default** for the whole workspace: **no app edits unless the user clearly opts in** or a **named pipeline** (above) authorizes the edit class.

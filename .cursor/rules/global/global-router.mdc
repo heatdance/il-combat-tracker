@@ -5,44 +5,45 @@ alwaysApply: true
 
 # Global Agent Router
 
-This rule simplifies the invocation of specialized agents and ensures their strict pipelines are followed without needing to manually re-initialize them every time.
+This rule simplifies the invocation of specialized modes and ensures their **mandatory pipelines** (under `.cursor/rules/pipelines/`) are followed without needing to `@` the file every time.
 
 ## 0. Target Workspace Constraint (CRITICAL)
 
-All agents and pipelines are strictly restricted to the root directory. 
+All agents and pipelines are strictly restricted to the root directory.
 - **Read/Search:** Always prioritize files within the root.
 - **Write/Edit:** You are FORBIDDEN from modifying any files outside of the root (except for global `.cursor/` rules or temporary `.cursor/temp/` files).
 - **Execution:** When running commands (like `flask run` or `pytest`), you MUST ensure they are executed within the context of the root directory.
 
 ## 1. Quick Invocation Keywords
 
-Instead of manually tagging `@persona-name.mdc` every time, you can trigger specific agents and their skills by starting your prompt with these keywords:
+Start your prompt with **one** of these keywords (including the colon). Each keyword maps to **exactly one** pipeline — load and follow that file from Phase 1.
 
-| Keyword | Target Agent | Mandatory Skill / Pipeline |
-| :--- | :--- | :--- |
-| **ANALYST:** | `@persona-analyst.mdc` | `pipeline-audit-alignment.md` |
-| **DESIGNER:** | `@persona-designer.mdc` | `pipeline-audit-alignment.md` |
-| **AUDIT:** | `@persona-analyst.mdc` | `pipeline-audit-alignment.md` |
-| **DEV:** | `@persona-tutor.mdc` | `pipeline-tutor-coding.md` |
-| **SENIOR:** | `@persona-architect.mdc` | `pipeline-architect-scientific.md` |
-| **TEST-PLAN:** | `@persona-qa.mdc` | `pipeline-qa-coverage-matrix.md` |
-| **TEST-RUN:** | `@persona-qa.mdc` | `pipeline-qa-automation.md` |
+| Keyword | Pipeline file |
+| :--- | :--- |
+| **AUDIT:** | `pipelines/pipeline-audit.mdc` |
+| **DEV:** | `pipelines/pipeline-tutor.mdc` |
+| **THINKER:** | `pipelines/pipeline-thinker.mdc` |
+| **QA:** | `pipelines/pipeline-qa.mdc` |
+| **GENERAL:** | `pipelines/pipeline-general.mdc` |
+| **IMPLEMENT:** | `pipelines/pipeline-dev.mdc` |
+
+Optional: you may still **`@pipelines/<name>.mdc`** to attach a pipeline when no keyword fits.
 
 ## 2. Automatic Pipeline Enforcement
 
-When a keyword above is used, the AI MUST:
-1.  Adopt the persona of the target agent immediately.
-2.  **RE-INITIALIZE** the mandatory skill from Step 1 of its pipeline.
-3.  Do NOT skip steps. Do NOT assume previous context is enough to skip reproduction or snapshots (for SENIOR).
+When a keyword from §1 is used, the AI MUST:
+1. Treat the matching **pipeline file** as the active playbook (not legacy `.md` skill names or removed personas).
+2. **RE-INITIALIZE** from Step / Phase 1 of that pipeline.
+3. **Do not** skip phases unless the pipeline explicitly allows it (e.g. inline fallback in `.cursor/HOW-TO.md`).
+4. **Do not** substitute a different pipeline because the topic “sounds like” something else — keyword wins.
 
-## 3. Persistent State (Senior Only)
+## 3. Keyword-Specific Notes
 
-For **SENIOR:** prompts, the AI is strictly forbidden from writing code until the "Presentation Gate" is reached. If the user says "SENIOR: fix [bug]", the AI must automatically:
-1.  Capture the ghost (Reproduction).
-2.  Perform the 4 internal passes (Draft -> Red Team -> Hardening -> Audit).
-3.  Create snapshots.
-4.  Present the summary.
+- **THINKER:** — Analysis and planning only (`pipeline-thinker.mdc`); not autonomous app implementation. Use **IMPLEMENT:** or explicit opt-in per `global-mentorship.mdc` for repo code changes.
+- **IMPLEMENT:** — Full `pipeline-dev.mdc`; see `global-mentorship.mdc` for edit scope.
+- **QA:** — `pipeline-qa.mdc` auto-selects WRITE vs VERIFY from the request; forbids editing application source except as that pipeline allows.
+- **GENERAL:** — Applies to the **current** request; does not by itself override mentorship for app edits.
 
 ## 4. Conflict Resolution
 
-If the user tags a specific agent (e.g., `@persona-analyst.mdc`) but uses a different keyword (e.g., "DEV:"), the **Keyword** takes priority.
+If the user uses a **keyword** from §1 and also `@` mentions a **different** pipeline file, the **keyword** and its mapped pipeline take priority.

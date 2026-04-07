@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8"/>
     <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-    <title>Combat Tracker - Battle Board</title>
+    <title>IL - Battle Board</title>
     <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&family=Inter:wght@400;700;900&family=Space+Grotesk:wght@300;700&display=swap" rel="stylesheet"/>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
     <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
@@ -80,14 +80,14 @@
 
     <!-- CURTAIN OVERLAY -->
     <div id="curtain-overlay" data-testid="curtain-overlay" style="display: {% if game_session and (game_session.curtain_dropped or game_session.state == 'waiting') %}flex{% else %}none{% endif %};">
-        <h1 class="font-headline text-4xl uppercase tracking-widest text-primary-container">THE GM IS PREPARING</h1>
-        <p class="font-label text-sm text-outline uppercase tracking-wider">Wait in the darkness.</p>
+        <h1 class="font-headline text-4xl uppercase tracking-widest text-primary-container">SOMETHING STIRS...</h1>
+        <p class="font-label text-sm text-outline uppercase tracking-wider">Steel your blade.</p>
     </div>
 
     <!-- HEADER: z above #curtain-overlay (9998) so nav stays usable while GM prepares -->
     <header class="relative z-[10001] h-16 flex-shrink-0 bg-surface-container-lowest border-b-4 border-primary-container flex items-center justify-between px-6">
         <div class="flex items-center gap-4">
-            <span class="font-headline text-2xl font-black uppercase text-primary-container tracking-wide">MORK BORG</span>
+            <span class="font-headline text-2xl font-black uppercase text-primary-container tracking-wide">IL</span>
             <span class="font-label text-xs text-outline uppercase tracking-widest">BATTLE BOARD</span>
             <span class="font-label text-sm text-on-surface-variant">{{ current_user.username }} — {{ character.name }}</span>
         </div>
@@ -205,7 +205,7 @@
                 </div>
                 {% else %}
                 <div class="font-headline text-xl uppercase text-outline">STAGING</div>
-                <div class="font-label text-xs text-outline uppercase tracking-wide mt-1">Waiting for GM to start battle...</div>
+                <div class="font-label text-xs text-outline uppercase tracking-wide mt-1">WAITING FOR GM TO START THE BATTLE...</div>
                 {% endif %}
             </div>
 
