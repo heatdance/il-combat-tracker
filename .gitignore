@@ -16,4 +16,4 @@ venv/
 htmlcov/
 .coverage
 .cursor/temp/
-RELEASE-v1.0/docs/testing/temp_*
+STABLE-v1.0/docs/testing/temp_*

@@ -1,4 +1,4 @@
-# Test Coverage Matrix — Mork Borg Combat Tracker (RELEASE-v1.0)
+# Test Coverage Matrix — Mork Borg Combat Tracker (STABLE-v1.0)
 
 > **Reference only (Tier C).** This matrix is an audit checklist. If it disagrees with **running code**, **`pytest`**, or **[`docs/requirements-done.json`](../requirements-done.json)**, treat those as authoritative and update this document afterward. See [`.cursor/context/authority-tiers.md`](../../.cursor/context/authority-tiers.md).
 
@@ -268,4 +268,4 @@ This document outlines the comprehensive testing matrix for the Mork Borg Combat
 
 ---
 
-*Note: This matrix represents the audited state of RELEASE-v1.0. For the full list of 150+ scenarios, refer to the internal pipeline artifacts (archived).*
+*Note: This matrix represents the audited state of STABLE-v1.0. For the full list of 150+ scenarios, refer to the internal pipeline artifacts (archived).*
