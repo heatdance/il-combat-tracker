@@ -1,0 +1,464 @@
+{
+  "$schema": "requirements/requirements.schema.json",
+  "kind": "global-done",
+  "version": 1,
+  "title": "Combat Tracker — Requirements (Done)",
+  "summary": "Shipped scope as of April 2026 (canonical). No per-group folders under docs/requirements/groups/ for done-only history — that tree is for upcoming initiatives.",
+  "items": [
+    {
+      "id": "REQ-ROLES",
+      "title": "Roles & access model",
+      "status": "done",
+      "detailPath": null,
+      "notes": "GM: default seed account with full session and battle management. Player: registration and GM approval; 4-slot battle limit. Spectator: automatic fallback when player slots full."
+    },
+    {
+      "id": "A1",
+      "title": "Player registration",
+      "status": "done",
+      "detailPath": null,
+      "notes": "Username/password validation; approved=false by default."
+    },
+    {
+      "id": "A2",
+      "title": "GM approves player",
+      "status": "done",
+      "detailPath": null,
+      "notes": "Dashboard list; WebSocket redirect on approval."
+    },
+    {
+      "id": "A3",
+      "title": "Login",
+      "status": "done",
+      "detailPath": null,
+      "notes": "Role-based redirection; GM activates session on login."
+    },
+    {
+      "id": "A4",
+      "title": "Session lifecycle",
+      "status": "done",
+      "detailPath": null,
+      "notes": "GM logout destroys session and resets board."
+    },
+    {
+      "id": "B1",
+      "title": "Create character",
+      "status": "done",
+      "detailPath": null,
+      "notes": "3 slots; Cropper.js portrait; frame toggle."
+    },
+    {
+      "id": "B2",
+      "title": "Select character",
+      "status": "done",
+      "detailPath": null,
+      "notes": "Lobby entry; mid-battle join at base HP."
+    },
+    {
+      "id": "B3",
+      "title": "Update character",
+      "status": "done",
+      "detailPath": null,
+      "notes": "Edit name/HP/portrait; restricted during active battle."
+    },
+    {
+      "id": "C1",
+      "title": "GM session activation",
+      "status": "done",
+      "detailPath": null,
+      "notes": "Session record created on GM login."
+    },
+    {
+      "id": "C2",
+      "title": "Player lobby",
+      "status": "done",
+      "detailPath": null,
+      "notes": "Flavor text; 1:1 portrait; cancel/reselect."
+    },
+    {
+      "id": "D1",
+      "title": "Create creature template",
+      "status": "done",
+      "detailPath": null,
+      "notes": "Persistent storage; cropping; frame setting."
+    },
+    {
+      "id": "D2",
+      "title": "Delete creature template",
+      "status": "done",
+      "detailPath": null,
+      "notes": "Restricted before battle starts."
+    },
+    {
+      "id": "D3",
+      "title": "Create background template",
+      "status": "done",
+      "detailPath": null,
+      "notes": "Image upload with preview."
+    },
+    {
+      "id": "D4",
+      "title": "Delete background template",
+      "status": "done",
+      "detailPath": null,
+      "notes": "Removed from panel immediately."
+    },
+    {
+      "id": "D5",
+      "title": "Update creature template",
+      "status": "done",
+      "detailPath": null,
+      "notes": "current_hp propagated to new instances; fallback max_hp if None."
+    },
+    {
+      "id": "E1",
+      "title": "Place and arrange creatures",
+      "status": "done",
+      "detailPath": null,
+      "notes": "Drag/drop, resize, z-index; 13-creature limit."
+    },
+    {
+      "id": "E2",
+      "title": "Toggle enemy HP visibility",
+      "status": "done",
+      "detailPath": null,
+      "notes": "Players see ?? when HP hidden."
+    },
+    {
+      "id": "E3",
+      "title": "Start battle",
+      "status": "done",
+      "detailPath": null,
+      "notes": "State battle; board locked."
+    },
+    {
+      "id": "E4",
+      "title": "Set battle background",
+      "status": "done",
+      "detailPath": null,
+      "notes": "16:9 fill z-index 0; disabled while curtain raised."
+    },
+    {
+      "id": "E5",
+      "title": "Drop/Raise curtain",
+      "status": "done",
+      "detailPath": null,
+      "notes": "Controls player view; mid-battle board edits gated behind curtain drop."
+    },
+    {
+      "id": "F1",
+      "title": "GM-Led Initiative",
+      "status": "done",
+      "detailPath": null,
+      "notes": "Server rolls 1d6 on Start Battle (1-3 enemies, 4-6 party)."
+    },
+    {
+      "id": "F1.1",
+      "title": "Atomic initiative transition",
+      "status": "done",
+      "detailPath": null,
+      "notes": "Roll, side assignment, state in one DB transaction."
+    },
+    {
+      "id": "F1.2",
+      "title": "battle_started broadcast",
+      "status": "done",
+      "detailPath": null,
+      "notes": "Redirects players to battle view."
+    },
+    {
+      "id": "G1",
+      "title": "Party turn",
+      "status": "done",
+      "detailPath": null,
+      "notes": "Dice; edit own/enemy HP; mark finished."
+    },
+    {
+      "id": "G2",
+      "title": "Enemy turn",
+      "status": "done",
+      "detailPath": null,
+      "notes": "GM controls; players edit own HP only."
+    },
+    {
+      "id": "G3",
+      "title": "Round counter",
+      "status": "done",
+      "detailPath": null,
+      "notes": "GM view via fetch; turn_changed broadcast to clients."
+    },
+    {
+      "id": "H1",
+      "title": "Player dice roll",
+      "status": "done",
+      "detailPath": null,
+      "notes": "NdE format; shared throw tracker; no private roll."
+    },
+    {
+      "id": "H2",
+      "title": "GM dice roll (private)",
+      "status": "done",
+      "detailPath": null,
+      "notes": "is_private; players see placeholder; GM full result."
+    },
+    {
+      "id": "H3",
+      "title": "Throw tracker",
+      "status": "done",
+      "detailPath": null,
+      "notes": "Scrolling log; newest on top."
+    },
+    {
+      "id": "I1",
+      "title": "Edit HP",
+      "status": "done",
+      "detailPath": null,
+      "notes": "Real-time broadcast; per-instance HP on board for multiple instances."
+    },
+    {
+      "id": "I2",
+      "title": "Undo HP change",
+      "status": "done",
+      "detailPath": null,
+      "notes": "One-level undo per entity."
+    },
+    {
+      "id": "I3",
+      "title": "HP status overlays",
+      "status": "done",
+      "detailPath": null,
+      "notes": "KO at 0; DEAD below 0; grayscale."
+    },
+    {
+      "id": "I4",
+      "title": "Mid-battle join",
+      "status": "done",
+      "detailPath": null,
+      "notes": "Character starts at base HP."
+    },
+    {
+      "id": "I5",
+      "title": "Reconnect persistence",
+      "status": "done",
+      "detailPath": null,
+      "notes": "HP persists across disconnections."
+    },
+    {
+      "id": "I6",
+      "title": "Dead character loop",
+      "status": "done",
+      "detailPath": null,
+      "notes": "Spectate or return to character select; KO/DEAD overlay sync."
+    },
+    {
+      "id": "J1",
+      "title": "Finish fight",
+      "status": "done",
+      "detailPath": null,
+      "notes": "Session reset; board cleared; clients to lobby."
+    },
+    {
+      "id": "J2",
+      "title": "Reset HP",
+      "status": "done",
+      "detailPath": null,
+      "notes": "Restore HP without clearing board."
+    },
+    {
+      "id": "J3",
+      "title": "Clear throw tracker",
+      "status": "done",
+      "detailPath": null,
+      "notes": "On Finish Fight or Reset HP."
+    },
+    {
+      "id": "K1",
+      "title": "Auto-spectate",
+      "status": "done",
+      "detailPath": null,
+      "notes": "Read-only when slots full."
+    },
+    {
+      "id": "K2",
+      "title": "GM spectator management",
+      "status": "done",
+      "detailPath": null,
+      "notes": "Kick players; promote spectators (disabled if full)."
+    },
+    {
+      "id": "K3",
+      "title": "Player self-join",
+      "status": "done",
+      "detailPath": null,
+      "notes": "Join Battle when slot opens; server race guard."
+    },
+    {
+      "id": "K4",
+      "title": "Promoted spectator notice",
+      "status": "done",
+      "detailPath": null,
+      "notes": "Toast: \"The GM has added you to the battle! Please select a character.\""
+    },
+    {
+      "id": "L1",
+      "title": "State-enforced transitions",
+      "status": "done",
+      "detailPath": null,
+      "notes": "Buttons driven by session state."
+    },
+    {
+      "id": "L2",
+      "title": "True rounds",
+      "status": "done",
+      "detailPath": null,
+      "notes": "Round increments per initiative winner rules."
+    },
+    {
+      "id": "L3",
+      "title": "Joiner grace",
+      "status": "done",
+      "detailPath": null,
+      "notes": "Mid-turn joiners unfinished before All Finished check."
+    },
+    {
+      "id": "M1",
+      "title": "Creature instance deletion",
+      "status": "done",
+      "detailPath": null,
+      "notes": "GM Remove on tokens."
+    },
+    {
+      "id": "M2",
+      "title": "Placement/removal restrictions",
+      "status": "done",
+      "detailPath": null,
+      "notes": "Add/Remove only curtain down or outside battle."
+    },
+    {
+      "id": "M3",
+      "title": "Multiple instance rendering",
+      "status": "done",
+      "detailPath": null,
+      "notes": "Unique instance IDs; real-time placement events."
+    },
+    {
+      "id": "O1",
+      "title": "Distributed logging",
+      "status": "done",
+      "detailPath": null,
+      "notes": "Centralized logger in app/app.py."
+    },
+    {
+      "id": "O2",
+      "title": "State snapshotter",
+      "status": "done",
+      "detailPath": null,
+      "notes": "Debug API /gm/debug/snapshot."
+    },
+    {
+      "id": "O3",
+      "title": "Scenario simulation",
+      "status": "done",
+      "detailPath": null,
+      "notes": "scripts/simulate_churn.py."
+    },
+    {
+      "id": "O4",
+      "title": "Pool logging",
+      "status": "done",
+      "detailPath": null,
+      "notes": "Deep trace of candidate lists."
+    },
+    {
+      "id": "O5",
+      "title": "Client-side debugging",
+      "status": "done",
+      "detailPath": null,
+      "notes": "Global onAny in templates."
+    },
+    {
+      "id": "O6",
+      "title": "Project cleanup",
+      "status": "done",
+      "detailPath": null,
+      "notes": "Redundant app/instance/ removed."
+    },
+    {
+      "id": "O7",
+      "title": "Logging audit",
+      "status": "done",
+      "detailPath": null,
+      "notes": "SECURITY: prefix; spectator/lifecycle tracing."
+    },
+    {
+      "id": "CQ-1",
+      "title": "Code quality & test hardening",
+      "status": "done",
+      "detailPath": null,
+      "notes": "Startup reset, initiative round increment, player limit comments corrected. Redundant headers removed. pytest decoupled from implementation details. data-testid on production templates. Traceability IDs; SECURITY prefix on routes."
+    },
+    {
+      "id": "SG-1",
+      "title": "Sulphur & Sinew: foundation CSS/JS",
+      "status": "done",
+      "detailPath": null,
+      "notes": "Files: app/static/css/ui.css, app/static/js/ui_utils.js. Color tokens on toast/modal; border-radius 0. Classes: framed-player-token, no-frame-player-token, status-overlay, status-knocked, status-dead, grayscale, board-token, brutalist-shadow-*, subtle-scroll. showDisconnectOverlay() in ui_utils.js. GM HP input styling (yellow on dark, 48px)."
+    },
+    {
+      "id": "SG-2",
+      "title": "Sulphur & Sinew: login page",
+      "status": "done",
+      "detailPath": null,
+      "notes": "app/templates/login.html: Tailwind CDN, fonts, grain. data-testid=login-form; flash; player_approved listener."
+    },
+    {
+      "id": "SG-3",
+      "title": "Sulphur & Sinew: register page",
+      "status": "done",
+      "detailPath": null,
+      "notes": "register.html: same shell; data-testid=register-form; minlength; player_approved."
+    },
+    {
+      "id": "SG-4",
+      "title": "Sulphur & Sinew: awaiting approval",
+      "status": "done",
+      "detailPath": null,
+      "notes": "awaiting_approval.html: centered card, hourglass; data-testid=awaiting-approval-page."
+    },
+    {
+      "id": "SG-5",
+      "title": "Sulphur & Sinew: character select",
+      "status": "done",
+      "detailPath": null,
+      "notes": "characters.html: 1024px min width layout; 3-slot grid; 1:1 portraits; DEAD grayscale; flash cap 1; portrait CSS (inset 0, object-position, min-w-0, scrollbar-gutter). Open: KI-09 residual portrait shift after edit — see docs/known-issues-to-do.json."
+    },
+    {
+      "id": "SG-6",
+      "title": "Sulphur & Sinew: lobby",
+      "status": "done",
+      "detailPath": null,
+      "notes": "lobby.html: header/footer; portrait-container; flash cap 1; RESELECT link; sockets."
+    },
+    {
+      "id": "SG-7",
+      "title": "Sulphur & Sinew: GM dashboard",
+      "status": "done",
+      "detailPath": null,
+      "notes": "dashboard.html, gm_board.js: 12-col grid; PENDING/PLAYERS/SPECS tabs; 16:9 board; CURTAIN vs START BATTLE; CREATURES/BACKGROUNDS sessionStorage. create/edit character + edit_creature Sulphur shells; round counter from end_turn + turn_changed."
+    },
+    {
+      "id": "SG-8",
+      "title": "Sulphur & Sinew: battle & spectator",
+      "status": "done",
+      "detailPath": null,
+      "notes": "battle.html, spectator.html, routes_gm: layout split; 16:9 board; tokens; player action bar; spectator JOIN BATTLE; promoted_to_player toast; disconnect overlay; instance HP from template current_hp."
+    },
+    {
+      "id": "SG-9",
+      "title": "Sulphur & Sinew: error & edit creature",
+      "status": "done",
+      "detailPath": null,
+      "notes": "error.html: Tailwind, grain, 429 countdown, Return to Safety. edit_creature: shell + NaN aspect cropper."
+    }
+  ]
+}

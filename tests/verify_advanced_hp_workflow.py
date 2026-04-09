@@ -16,8 +16,8 @@ def test_bw_hp_01_undo_hp(app, db):
         # Setup GM
         gm = User(username='gm_hp1', password_hash='hash', role='gm', approved=True)
         db.session.add(gm)
-        # Setup Character
-        char = Character(name='PlayerA_hp1', max_hp=10, current_hp=10, user_id=1)
+        db.session.flush()
+        char = Character(name='PlayerA_hp1', max_hp=10, current_hp=10, user_id=gm.id)
         db.session.add(char)
         db.session.commit()
         
@@ -48,7 +48,8 @@ def test_bw_hp_02_ko_dead_overlays(app, db):
     with app.app_context():
         gm = User(username='gm_hp2', password_hash='hash', role='gm', approved=True)
         db.session.add(gm)
-        char = Character(name='PlayerB_hp2', max_hp=5, current_hp=5, user_id=1)
+        db.session.flush()
+        char = Character(name='PlayerB_hp2', max_hp=5, current_hp=5, user_id=gm.id)
         db.session.add(char)
         db.session.commit()
         

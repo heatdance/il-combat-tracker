@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local/requirements.schema.json",
+  "title": "IL Combat Tracker — requirements (global JSON)",
+  "description": "Machine-readable global plans. Detailed per-group stories live under docs/requirements/groups/<groupId>/.",
+  "oneOf": [
+    { "$ref": "#/$defs/globalTodo" },
+    { "$ref": "#/$defs/globalDone" },
+    { "$ref": "#/$defs/knownIssuesDone" },
+    { "$ref": "#/$defs/knownIssuesTodo" }
+  ],
+  "$defs": {
+    "globalTodo": {
+      "type": "object",
+      "required": ["kind", "version", "items"],
+      "properties": {
+        "kind": { "const": "global-todo" },
+        "version": { "type": "integer", "minimum": 1 },
+        "title": { "type": "string" },
+        "summary": { "type": "string" },
+        "items": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/globalPlanItem" }
+        }
+      }
+    },
+    "globalDone": {
+      "type": "object",
+      "required": ["kind", "version", "items"],
+      "properties": {
+        "kind": { "const": "global-done" },
+        "version": { "type": "integer", "minimum": 1 },
+        "title": { "type": "string" },
+        "legacyMarkdown": {
+          "type": "string",
+          "description": "Deprecated: optional pointer to removed narrative file; prefer items[].notes."
+        },
+        "items": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/globalPlanItem" }
+        }
+      }
+    },
+    "globalPlanItem": {
+      "type": "object",
+      "required": ["id", "title", "status"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Stable id, e.g. SG-8 or sprint-2026-04"
+        },
+        "title": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["planned", "in_progress", "done", "cancelled"]
+        },
+        "detailPath": {
+          "description": "Relative to repo root, e.g. docs/requirements/groups/SG-8/; null if not yet split out",
+          "type": ["string", "null"]
+        },
+        "notes": { "type": "string" }
+      }
+    },
+    "groupStoriesFile": {
+      "type": "object",
+      "required": ["groupId", "version", "stories"],
+      "properties": {
+        "groupId": { "type": "string" },
+        "version": { "type": "integer", "minimum": 1 },
+        "title": { "type": "string" },
+        "globalRefs": {
+          "type": "object",
+          "properties": {
+            "todoItemId": { "type": "string" },
+            "doneItemId": { "type": "string" }
+          }
+        },
+        "stories": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/story" }
+        }
+      }
+    },
+    "story": {
+      "type": "object",
+      "required": ["id", "title"],
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "status": { "type": "string" },
+        "acceptance": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "useCase": {
+          "type": "object",
+          "properties": {
+            "given": { "type": "string" },
+            "when": { "type": "string" },
+            "then": { "type": "string" }
+          }
+        },
+        "links": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        }
+      }
+    },
+    "knownIssuesDone": {
+      "type": "object",
+      "required": ["kind", "version", "items"],
+      "properties": {
+        "kind": { "const": "known-issues-done" },
+        "version": { "type": "integer", "minimum": 1 },
+        "title": { "type": "string" },
+        "summary": { "type": "string" },
+        "items": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/knownIssueItem" }
+        }
+      }
+    },
+    "knownIssuesTodo": {
+      "type": "object",
+      "required": ["kind", "version", "items"],
+      "properties": {
+        "kind": { "const": "known-issues-todo" },
+        "version": { "type": "integer", "minimum": 1 },
+        "title": { "type": "string" },
+        "summary": { "type": "string" },
+        "items": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/knownIssueItem" }
+        }
+      }
+    },
+    "knownIssueItem": {
+      "type": "object",
+      "required": ["id", "title", "status"],
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["open", "investigating", "done", "cancelled"]
+        },
+        "category": { "type": "string" },
+        "notes": { "type": "string" }
+      }
+    }
+  }
+}

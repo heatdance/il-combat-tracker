@@ -157,11 +157,6 @@ def test_sm_mid_02_promote_spectator(app, db, auth_factory):
 
     # 6. Verify spectator received 'promoted_to_player' event
     received = sio_spec.get_received()
-    
-    if not any(m['name'] == 'promoted_to_player' for m in received):
-        import time
-        time.sleep(0.1)
-        received += sio_spec.get_received()
-        
+    received += sio_spec.get_received()
     assert any(m['name'] == 'promoted_to_player' for m in received), f"Spectator did not receive promotion event. Received: {received}"
 

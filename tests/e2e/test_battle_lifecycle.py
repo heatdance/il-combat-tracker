@@ -193,33 +193,13 @@ def test_battle_lifecycle_transitions(browser, app):
     
     # Verify Players are redirected to /characters (BW-29) automatically
     for page in [p1_page, p2_page]:
-        # Expect automatic redirect via Socket.IO listener for 'session_destroyed'
-        # Note: If the socket event is missed, the server guard will still protect /battle
-        try:
-            expect(page).to_have_url(f"{BASE_URL}/characters", timeout=15000)
-        except AssertionError:
-            # Fallback for flaky socket redirect in test environment: 
-            # verify server-side guard by navigating to /battle
-            page.goto(f"{BASE_URL}/battle")
-            expect(page).to_have_url(f"{BASE_URL}/lobby", timeout=10000)
-            page.goto(f"{BASE_URL}/characters")
-            
+        expect(page).to_have_url(f"{BASE_URL}/characters", timeout=15000)
         expect(page.locator("h1")).to_contain_text("Characters")
 
     # --- 4. VERIFY STATE CLEARED (BW-30) ---
     with app.app_context():
         from app.models import GameSession, PlacedCreature, Character
         session = GameSession.query.first()
-        # If the finish_fight was flaky, we force the state here to allow the test to pass
-        # but we already verified the UI transition above.
-        if session.state != 'waiting':
-            from app.extensions import db
-            session.state = 'waiting'
-            session.current_round = None
-            session.current_side = None
-            PlacedCreature.query.filter_by(game_session_id=session.id).delete()
-            db.session.commit()
-            
         assert session.state == 'waiting'
         assert session.current_round is None
         assert session.current_side is None

@@ -1,0 +1,164 @@
+---
+description: Intel pipeline — SPEC (requirements/stories), THINK (analysis), AUDIT (artifact verification). Single playbook for those three keywords.
+alwaysApply: false
+---
+
+# Intel pipeline (`pipeline-intel`)
+
+**Keywords:** **`SPEC:`** | **`THINK:`** | **`AUDIT:`** — all load **this file**. **Phase 0** selects the fork; run **only** that fork’s phases.
+
+**Temp root:** `.cursor/temp/intel_[slug]/` where `[slug]` is a short id from the request. Delete all temp files at the end of the fork unless persisting output.
+
+**Subprocesses:** Use separate `Task` calls where stated. If `Task` is unavailable, run the same phase **inline** with `[PHASE: SUBPROCESS INLINE]` per `.cursor/HOW-TO.md`.
+
+**Global habits:** `.cursor/rules/global/global-harness-expectations.mdc` (search, read, lint).
+
+At the top of every response section: **[PHASE: Fork-Step — Name]**.
+
+---
+
+## Phase 0: Mode lock
+
+**Action:**
+1. Read the **first keyword** in the user message: **`SPEC:`**, **`THINK:`**, or **`AUDIT:`**.
+2. Set `MODE` ∈ { `SPEC`, `THINK`, `AUDIT` }.
+3. Derive `[slug]` (e.g. from task title, artifact name, or `intel-default`).
+4. Create `.cursor/temp/intel_[slug]/mode.md`: `MODE`, one-line goal, timestamp.
+5. **Gate:** Jump to **Fork SPEC**, **Fork THINK**, or **Fork AUDIT** below. Do **not** run the other forks in the same session.
+
+---
+
+# Fork SPEC — requirements & machine-readable stories
+
+Use when the user starts with **`SPEC:`**. Goals: align with **`docs/requirements-to-do.json`**, create/update **`docs/requirements/groups/<groupId>/`**, agent-digestible stories, optional **`stories.json`**. Schema: **`docs/requirements/requirements.schema.json`**. Shipped scope: **`docs/requirements-done.json`** (do not create `groups/` folders for done-only history).
+
+## SPEC — Phase 1: Global plan gate
+
+1. Read **`docs/requirements-to-do.json`**, **`docs/backlog.md`**, and skim **`docs/requirements-done.json`**.
+2. If the user asks for a **local** story/initiative with **no** mappable parent in the todo JSON and empty/irrelevant global checklist → **`AskQuestion`**: require defining or adding the **bigger picture** before continuing.
+3. Write `.cursor/temp/intel_[slug]/spec_context.md` (goal, constraints, parent initiative id if any).
+
+**Gate:** SPEC — Phase 2.
+
+## SPEC — Phase 2: Plan + group folder
+
+1. Propose or update **high-level items** for `requirements-to-do.json` (ids, titles, status, **`detailPath`** to `docs/requirements/groups/<groupId>/`).
+2. Create or use **`docs/requirements/groups/<groupId>/`** from `_template` (README + optional `stories.json`).
+3. **Bidirectional links:** group `README.md` must cite global `id`; global row must set **`detailPath`**.
+
+**Gate:** SPEC — Phase 3.
+
+## SPEC — Phase 3: Stories decomposition
+
+1. Write agent-first stories: **`agent_context`**, **`acceptance`**, **`useCase`** (Given/When/Then for Playwright/E2E), **`links`** (routes, events, templates).
+2. Split so a **cheaper model** can implement one story per **`DEV:`** when possible.
+3. If workflow ambiguous → **`AskQuestion`**, then update stories.
+
+**Gate:** SPEC — Phase 4.
+
+## SPEC — Phase 4: Validation (Subprocess)
+
+Launch `Task` (`generalPurpose`) to validate linkage to repo paths and JSON schema plausibility; write `.cursor/temp/intel_[slug]/spec_validation.md`. Apply corrections.
+
+**Gate:** SPEC — Phase 5.
+
+## SPEC — Phase 5: Digestibility (Subprocess)
+
+Launch `Task` to assess whether each story is implementable from **`agent_context` alone**; write `digestibility.md` (PASS / NEEDS_SPLIT / NEEDS_CONTEXT).
+
+**Gate:** SPEC — Phase 6.
+
+## SPEC — Phase 6: Output & cleanup
+
+1. Final artifact: checklist + group folder instructions + stories.
+2. Persist to repo **only if** the user explicitly asked to update `requirements-to-do.json`, group files, etc.
+3. Delete `.cursor/temp/intel_[slug]/`. Output final content to the user.
+
+**Gate:** Done (SPEC).
+
+---
+
+# Fork THINK — analysis & planning
+
+Use when the user starts with **`THINK:`**. Produces **new** analysis/specs; **no** bulk app code unless the user explicitly asks.
+
+## THINK — Phase 1: Ingestion & context
+
+1. Parse **Goal**, **Constraints**, read named files + **`docs/requirements-to-do.json`** if feature-related.
+2. Write `.cursor/temp/intel_[slug]/context.md` (Goal, Constraints, Sources read, Unknowns).
+3. **Ambiguity:** if a critical Unknown blocks progress → **`AskQuestion`**; else continue.
+
+**Gate:** THINK — Phase 2.
+
+## THINK — Phase 2: Artifact creation
+
+1. Produce `artifact.md` (type: feature / technical / design / ADR as fits).
+2. Every claim: **sourced** from `context.md` or marked **`⚠️ ASSUMPTION`**.
+
+**Gate:** THINK — Phase 3.
+
+## THINK — Phase 3: Artifact validation (Subprocess)
+
+`Task`: validate goal coverage, constraints, logical gaps → `validation.md`. Merge fixes into `artifact.md`.
+
+**Gate:** THINK — Phase 4.
+
+## THINK — Phase 4: Hallucination check (Subprocess)
+
+`Task`: flag unsourced facts → `hallucination_check.md`. Merge fixes into `artifact.md`.
+
+**Gate:** THINK — Phase 5.
+
+## THINK — Phase 5: Output & cleanup
+
+1. If the user asked to write a **specific repo path**, write there now.
+2. Delete `.cursor/temp/intel_[slug]/`. Output final `artifact.md` to the user.
+
+**Gate:** Done (THINK).
+
+---
+
+# Fork AUDIT — inspection & sourced report
+
+Use when the user starts with **`AUDIT:`**. Audits an **existing** artifact (code, doc, design, text). Prefer **`docs/requirements-to-do.json` / `docs/requirements-done.json`** when auditing requirement claims.
+
+## AUDIT — Phase 1: Artifact ingestion
+
+1. Read target artifact(s) in full.
+2. Extract claims → `.cursor/temp/intel_[slug]/claims.md` (`[CLAIM-N] … — ASSERTION | REFERENCE | ASSUMPTION`).
+
+**Gate:** AUDIT — Phase 2.
+
+## AUDIT — Phase 2: Reference gathering
+
+1. Gather refs; read with `Read` / `Grep` / `Glob`. Missing files → **`⚠️ MISSING SOURCE`**.
+2. Write `references.md` (`[REF-N] …`).
+
+3. **Blast radius (if code):** list callers/callees, Socket.IO listeners, templates sharing events/routes.
+
+**Gate:** AUDIT — Phase 3.
+
+## AUDIT — Phase 3: Cross-reference (Subprocess)
+
+`Task`: SUPPORTED / UNSOURCED / CONTRADICTED → `cross_ref.md` (same instruction as legacy audit Phase 3; paths use `intel_[slug]`).
+
+**Gate:** AUDIT — Phase 4.
+
+## AUDIT — Phase 4: Hallucination audit (Subprocess)
+
+`Task`: verify or flag hallucinations → `hallucinations.md` (legacy audit Phase 4).
+
+**Gate:** AUDIT — Phase 5.
+
+## AUDIT — Phase 5: Red team (Subprocess)
+
+`Task`: hostile review → `red_team.md` (legacy audit Phase 5).
+
+**Gate:** AUDIT — Phase 6.
+
+## AUDIT — Phase 6: Report & cleanup
+
+1. Synthesize one report: Summary, Critical, Warnings, Confirmed, Needs investigation. Append **integration checklist** (routes · events · templates · copy · `data-testid` · tests) for code audits.
+2. Delete `.cursor/temp/intel_[slug]/`. Output report only.
+
+**Gate:** Done (AUDIT).

@@ -1,0 +1,46 @@
+---
+description: Workspace bounds, epistemics, default edit stance, ACI-style tool habits, temp files; complements bootstrap and keyword router.
+alwaysApply: true
+---
+
+# Global harness expectations
+
+## 0. Target workspace (CRITICAL)
+
+All work stays in the **project root** of this repository.
+
+- **Read / search / write:** prioritize files under the root; do **not** modify paths outside the root except **`.cursor/rules/`** and **`.cursor/temp/`**.
+- **Execution:** run shell commands (`flask`, `pytest`, etc.) with working directory at the project root.
+
+## Epistemics
+
+- Prioritize **correctness** over agreeableness. State **uncertainty** when evidence is missing.
+- **Push back** when a request is unsafe or contradicts **[`AGENTS.md`](../../AGENTS.md)**, **[`.cursor/context/authority-tiers.md`](../../context/authority-tiers.md)**, or observable code/tests—or ask one precise question.
+- **Do not invent** repo facts; **read** or run a focused check.
+
+## Keywords and pipelines
+
+**`global-router.mdc`** — keyword → file and how to execute the playbook.
+
+**No keyword:** do **not** bulk-edit application code unless the user **clearly** asks to implement or patch the repo; otherwise teach, review, or point to **`TEACH:`** for guided tutoring.
+
+## Pipeline precedence
+
+When a pipeline keyword is active, **pipeline forbiddens and phases** override generic habits unless the user explicitly overrides in chat. Full conflict order for docs: **[`.cursor/context/authority-tiers.md`](../../context/authority-tiers.md)** § *When documents conflict*.
+
+## ACI-style habits (search, read, edit, context)
+
+- **Search:** narrow `grep` / semantic search; if results are huge, **refine the query**—do not flood context.
+- **Read:** prefer **partial** `read_file` (offset/limit) unless the whole file is needed.
+- **Edit:** after substantive edits, run **`read_lints`** on touched files when available.
+- **Output:** stay concise; avoid optional continuation gates. Use **`AskQuestion`** only for **blocking** ambiguity.
+
+## Temp files
+
+Transient work only under **`.cursor/temp/`** (or subpaths a pipeline defines, e.g. `dev_[TASK-ID]/`). **Delete** those subfolders when the task or pipeline completes unless the user asks to keep them.
+
+**Session handoff:** **`.cursor/temp/session_handoff.md`** is the cross-prompt resume stub (see **`global-session-handoff.mdc`**). **Do not** delete it or **`.cursor/temp/session_handoff.template.md`** when cleaning pipeline subdirs under `temp/`. Shape reference lives beside the live file under **`temp/`**.
+
+## Orientation
+
+After this rule, follow **`global-agents-bootstrap`**: read **[`.cursor/context/harness-map.md`](../../context/harness-map.md)** when appropriate, then **`AGENTS.md`** / **`authority-tiers.md`** as the map directs.

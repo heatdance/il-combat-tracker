@@ -135,7 +135,8 @@ def test_dice_redaction(app, gm_client, player1_client):
                     redacted = next(e for e in sent_emits if e['data']['total'] == '?')
                     
                     assert redacted['data']['formula'] == '???'
-                    assert redacted['kwargs'].get('skip_sid') is not None or redacted['kwargs'].get('to') is not None or True # skip_sid is used
+                    # Under Socket.IO, request.sid is set; in plain test_request_context it is None.
+                    assert 'skip_sid' in redacted['kwargs']
                     
                 finally:
                     app.events.battle.socketio.emit = original_socketio_emit
@@ -144,7 +145,8 @@ def test_dice_redaction(app, gm_client, player1_client):
 def test_reset_hp(app, gm_client):
     """BW-34: Verify GM Reset HP."""
     with app.app_context():
-        char = Character(name='DamageTarget', max_hp=20, current_hp=5, user_id=1)
+        gm_user = User.query.filter_by(username='gm_user').first()
+        char = Character(name='DamageTarget', max_hp=20, current_hp=5, user_id=gm_user.id)
         _db.session.add(char)
         _db.session.commit()
         

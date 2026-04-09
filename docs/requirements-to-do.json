@@ -1,0 +1,8 @@
+{
+  "$schema": "requirements/requirements.schema.json",
+  "kind": "global-todo",
+  "version": 1,
+  "title": "Combat Tracker — Requirements (To-Do)",
+  "summary": "Canonical open checklist. No open rows for the current release. New initiatives: add items here and use docs/requirements/groups/<groupId>/ for detailed stories only (not for done-history migration).",
+  "items": []
+}

@@ -1,10 +1,19 @@
 import pytest
 import os
-from playwright.sync_api import Page, expect, BrowserContext
+from playwright.sync_api import Page, expect
 from werkzeug.security import generate_password_hash
 
 # --- Configuration ---
 BASE_URL = os.getenv("PLAYWRIGHT_TEST_BASE_URL", "http://localhost:5000")
+
+def test_login_register_navigation(page: Page):
+    """Smoke: login page links to register and register form is visible."""
+    page.goto(f"{BASE_URL}/login")
+    login_form = page.get_by_test_id("login-form")
+    expect(login_form).to_be_visible()
+    page.get_by_role("link", name="Register").click()
+    expect(page).to_have_url(f"{BASE_URL}/register")
+    expect(page.get_by_test_id("register-form")).to_be_visible()
 
 @pytest.fixture(autouse=True)
 def setup_gm_user(app):
@@ -65,21 +74,11 @@ def test_auth_approval_flow(browser, app):
     
     expect(gm_page).to_have_url(f"{BASE_URL}/dashboard")
     
-    # PB-PRE-009: Approved redirect
-    # Find the 'Approve' button for 'newplayer' on the dashboard
-    # The dashboard lists pending users in a section with <h1>List of Pending Users</h1>
-    # Each user has their username in a <p> followed by an 'Approve' button in a form.
-    # Note: Missing [data-testid="approve-user-newplayer"] in dashboard.html
-    approve_btn = gm_page.locator("h1:has-text('List of Pending Users') ~ p:has-text('newplayer') + form[action*='approve_user'] button")
-    
-    # If the sibling selector is too strict, try finding the button by its relationship to the text
-    if not approve_btn.is_visible():
-        approve_btn = gm_page.locator("form").filter(has=gm_page.locator(f"button:has-text('Approve')")).filter(has=gm_page.locator(f"xpath=preceding-sibling::p[contains(text(), 'newplayer')]")).get_by_role("button", name="Approve")
-    
-    if not approve_btn.is_visible():
-        # Fallback to finding any approve button if the above fails (less deterministic but better than failing)
-        approve_btn = gm_page.get_by_role("button", name="Approve").first
-    
+    # PB-PRE-009: Approve the row for this username only (no "first Approve on page" fallback).
+    pending = gm_page.locator("#left-panel-pending")
+    user_card = pending.locator("div.bg-surface").filter(has_text="newplayer")
+    approve_btn = user_card.get_by_role("button", name="APPROVE")
+    expect(approve_btn).to_be_visible(timeout=10000)
     approve_btn.click()
     
     # --- PLAYER OBSERVATION: Real-time Redirect ---

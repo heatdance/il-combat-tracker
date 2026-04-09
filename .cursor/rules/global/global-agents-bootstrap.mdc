@@ -1,0 +1,18 @@
+---
+description: Ensures harness-map and AGENTS.md are read for agent tasks; compensates for unreliable automatic AGENTS.md injection in some Cursor sessions.
+alwaysApply: true
+---
+
+# Agent bootstrap — orientation and `AGENTS.md`
+
+0. For any turn that may touch the **repository** (read/edit/verify files, tests, or doc conflicts): **if** `.cursor/temp/session_handoff.md` exists, read it first for resume context; then read **[`.cursor/context/harness-map.md`](../../context/harness-map.md)** for orientation, then follow the map (typically **`AGENTS.md`** before app edits; **`authority-tiers.md`** when doc precedence matters). **Optional:** if the task clearly involves Socket.IO + Flask/templates/JS, Playwright/use-case validation, requirements JSON/groups, or ambiguous debugging, read **[`.cursor/context/agent-skills-map.md`](../../context/agent-skills-map.md)** and open any **matching** user `SKILL.md` from the map when that folder exists — no user `@` required; skipping is fine. **Skip** all of the above if purely conversational. Handoff rules: **`global-session-handoff.mdc`**.
+
+1. **Before changing application code** (`app/`, app-facing `templates/`, app `static/` used by the UI, app tests under `tests/`), read the repository root file **[`AGENTS.md`](../../AGENTS.md)** and follow its setup, testing, and **integration contracts** (Socket.IO, `data-testid`, Flask routes/`url_for`, copy in Python + templates).
+
+2. If the user’s message is **only** conversational (no edits, no repo investigation), you may skip **`harness-map`**, **`AGENTS.md`**, and deep doc reads.
+
+3. **Which markdown files are binding vs reference** (tiers A/B/C): read [`.cursor/context/authority-tiers.md`](../../context/authority-tiers.md) when doc choice matters for correctness.
+
+4. **`AGENTS.md`** is the agent operations README; **[`README.md`](../../README.md)** is for humans. Keep commands aligned. Keywords + execution: **`global-router.mdc`**; **`.cursor/`** layout: **[`.cursor/HOW-TO.md`](../../HOW-TO.md)**.
+
+5. Other always-applied globals: **`global-harness-expectations.mdc`**, **`global-session-handoff.mdc`** (resume stub), **`global-router.mdc`** (keyword → pipeline). If anything conflicts: **user chat** overrides; then **pipeline forbiddens** when a keyword is active; then **`AGENTS.md`** and [`.cursor/context/authority-tiers.md`](../../context/authority-tiers.md) per the order in that file.

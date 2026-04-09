@@ -1,123 +1,133 @@
 # IL Combat Tracker
 
-A web-based combat tracker for the a custom TTRPG: Flask + SQLAlchemy + Socket.IO, with an AI-generated UI (Stitch by Google).
+Web-based combat tracker for a custom TTRPG: **Flask**, **SQLAlchemy**, **Flask-SocketIO**, SQLite, and a Sulphur & Sinew–styled UI (Tailwind + shared CSS/JS).
 
-## Author
+---
 
-- **Telegram:** [@heatdance](https://t.me/heatdance) — questions about the project, coordination, or reviews.
+## Contents
 
-## Authorship & codebase split
+- [Overview](#overview)
+- [Quick start](#quick-start)
+- [Tests](#tests)
+- [Documentation](#documentation)
+- [Tech stack](#tech-stack)
+- [Contributing](#contributing)
+- [Author](#author)
 
-- **Backend (routes, models, game logic, WebSockets):** Written primarily **by the project author** (~80% human-authored). It is a learning codebase: patterns evolve as features land; see `docs/context/BACKLOG.md` for planned refactors (comments, logging depth, safeguards).
-- **Frontend (templates, client JS, CSS):** Largely produced or heavily assisted by **AI agents** during the UI refactor; behavior is aligned to the same routes and events as the backend.
-- **Tests:** Present under `tests/`; coverage and E2E strategy are called out in the backlog.
+---
 
-## Current state
+## Overview
 
-- **Release candidate:** Branch **`STABLE-v1.0`** marks a stable snapshot; day-to-day work continues on **`develop`**.
-- **UI:** Player, GM, spectator, auth, and error screens use the shared design system; GM dashboard includes staging board, creature/background management, dice roller, and combat tracker controls.
-- **Docs:** `requirements-done.md` records completed scope; `requirements-to-do.md` is intentionally minimal (everything listed there is done). **Open bugs / follow-ups** live in `known-issues-to-do.md`.
+The app supports **GM**, **player**, and **spectator** flows: auth and approval, character and creature management, a staging board, live battle with HP/dice/curtain, and real-time sync over Socket.IO.
 
-## Documentation map
+| Branch | Role |
+|--------|------|
+| **`develop`** | Day-to-day work |
+| **`STABLE-v1.0`** | Release snapshot (treat as read-only unless releasing) |
 
-| File | Purpose |
-|------|--------|
-| `docs/requirements-done.md` | What was built (user stories, story groups, fixes). |
-| `docs/requirements-to-do.md` | Placeholder pointer; backlog is empty for “must ship” items. |
-| `docs/known-issues-to-do.md` | Active bugs / tech debt (e.g. GM reconnect, portrait drift KI-09). |
-| `docs/context/BACKLOG.md` | Prioritized future work (FE/BE/test refactors, initiative redesign, etc.). |
+**Authorship:** Backend and game logic are mostly human-written; templates and client JS were heavily AI-assisted during the UI refactor. See [`docs/backlog.md`](docs/backlog.md) for larger follow-ups.
 
-## Tech stack
+---
 
-- **Python:** **3.11+** (local development is tested on **3.12**; use the same major.minor in your venv as in production when possible).
-- Flask, Flask-Login, Flask-SocketIO, Flask-Limiter, SQLAlchemy, SQLite (`instance/site.db`); portrait uploads use **Pillow** (`PIL`).
-- Tailwind (CDN) on HTML templates; shared styles in `app/static/css/ui.css`
-- Client utilities: `app/static/js/ui_utils.js` (toasts, confirm modal, disconnect overlay)
+## Quick start
 
-## Setup
-
-Use a **Python 3.11+** interpreter (`python --version`). Then:
+**Python 3.11+** (`python --version`).
 
 ```bash
 git clone <repo-url>
 cd cursor.client
 
 python -m venv venv
-venv\Scripts\activate        # Windows
-# source venv/bin/activate   # macOS/Linux
+venv\Scripts\activate          # Windows
+# source venv/bin/activate     # macOS / Linux
 
 pip install -r requirements.txt
-```
-
-### Database (required on first clone)
-
-The app uses SQLite at **`instance/site.db`** (the `instance/` folder is **not** in git, so you start with no database). If you run the server before creating tables, you will see errors such as:
-
-`(sqlite3.OperationalError) no such table: game_session`
-
-From the **project root**, after installing dependencies, initialize the database once:
-
-```bash
-python scripts/init_db.py
-```
-
-This creates all tables and seeds default users (including a GM user **gm** and players **user1** through **user5**; passwords are set in the script — see `scripts/init_db.py`). Then start the app:
-
-```bash
+python scripts/init_db.py      # creates SQLite DB + seed users (see script for passwords)
 flask --app app/app.py run --debug
 ```
 
-Open [http://localhost:5000](http://localhost:5000). Set `SECRET_KEY` in `.env` for production.
+Open [http://localhost:5000](http://localhost:5000).
 
-**Note:** Deleting `instance/site.db` means you must run `python scripts/init_db.py` again (or otherwise recreate tables).
+- **Database path:** `instance/site.db` (folder is not in git). If you delete it, run `python scripts/init_db.py` again.
+- **Production:** set `SECRET_KEY` in `.env` (and harden per your host).
+
+---
 
 ## Tests
 
+[`pytest.ini`](pytest.ini) registers both `test_*.py` and `verify_*.py`, so Flask integration tests under `tests/` are collected with the usual `pytest` invocation.
+
 ```bash
+# Default: all tests under tests/ (includes verify_*.py; also discovers Playwright tests under tests/e2e/)
 pytest
-pytest tests/verify_*.py      # backend-focused
-pytest tests/e2e/             # E2E (if present)
+
+# Backend / integration only (skip browser E2E)
+pytest tests --ignore=tests/e2e
+
+# E2E only — requires app running and Playwright browsers installed
+# set PLAYWRIGHT_TEST_BASE_URL=http://localhost:5000   # if not default
+pytest tests/e2e
 ```
 
-## Contributing — guide for friends & volunteers
+Preserve stable **`data-testid`** attributes unless you update tests in the same change.
 
-### Before you code
+---
 
-1. Skim **`docs/requirements-done.md`** so you know what the app already promises.
-2. Check **`docs/known-issues-to-do.md`** — don’t duplicate a known bug; consider fixing one if it matches your goal.
-3. For **user-visible text** (buttons, errors, flashes), keep wording consistent with existing templates and with `flash()` / `jsonify()` messages in routes and events.
-4. Larger direction items live in **`docs/context/BACKLOG.md`** (coordinate with the author if you pick something big).
+## Documentation
 
-### Branching (recommended)
+**Machine-readable sources (Tier A — prefer these over stale prose):**
 
-| Step | What to do |
+| File | What it is |
 |------|------------|
-| **Base branch** | Branch off **`develop`**, not `main` or `STABLE-v1.0`, unless the author asks otherwise. `STABLE-v1.0` is a release-candidate snapshot; treat it as read-only. |
-| **Update first** | `git fetch origin` and `git checkout develop` → `git pull` (or merge `origin/develop`) so you start from current head. |
-| **Name branches** | Use a short prefix + topic, e.g. `fix/lobby-flash`, `docs/readme-contributing`, `chore/gitignore-uploads`. Avoid vague names like `patch` or `work`. |
-| **One concern per branch** | A branch should do one thing (one bugfix, one doc set, one small feature). Easier to review and to revert if needed. |
-| **Merge target** | Open pull/merge requests **into `develop`** unless you’re doing a release process with the maintainer. |
+| [`docs/requirements-done.json`](docs/requirements-done.json) | Shipped scope (stories, infrastructure, UI refactor checkpoints). |
+| [`docs/requirements-to-do.json`](docs/requirements-to-do.json) | Open *requirement* rows (empty if nothing queued). |
+| [`docs/known-issues-to-do.json`](docs/known-issues-to-do.json) | Active bugs / defects. |
+| [`docs/known-issues-done.json`](docs/known-issues-done.json) | Resolved defects (history). |
 
-### What to watch out for (don’t break these by accident)
+**Groups folder:** [`docs/requirements/groups/`](docs/requirements/groups/) is for **new** initiatives linked from `requirements-to-do.json` — not for re-hashing completed releases (done history stays in `requirements-done.json`).
 
-- **`data-testid` attributes** in templates — tests and automation rely on them; rename or remove only with intent and test updates.
-- **Flask URL names and blueprints** — changing `url_for(...)` targets or route paths breaks links and redirects across templates.
-- **Socket.IO event names and payloads** — the GM dashboard, battle, and lobby JS must stay in sync with `app/events/`. If you rename an event, update every emitter and listener.
-- **Database models** — migrations aren’t automated here; if you change `app/models.py`, discuss schema impact with the author before merging.
-- **Copy in two places** — many messages come from Python `flash()` / `jsonify()` *and* from HTML/JS. Update both when changing wording (see UI copy inventory).
+**Schema:** [`docs/requirements/requirements.schema.json`](docs/requirements/requirements.schema.json)
 
-### Quality bar before you push
+**When docs disagree:** see [`.cursor/context/authority-tiers.md`](.cursor/context/authority-tiers.md) (tiers A/B/C).
 
-- Run **`pytest`** (or at least the tests closest to your change).
-- Run the app locally, click the path you touched (player *and* GM if shared code).
-- Keep diffs **readable**: match existing style in the file you edit; avoid drive-by reformatting of unrelated lines.
+**AI / automation:** [`AGENTS.md`](AGENTS.md) — setup, tests, Socket.IO and `data-testid` contracts. Optional Cursor orientation: [`.cursor/context/harness-map.md`](.cursor/context/harness-map.md).
 
-### Communication
+**Other reference:** [`docs/backlog.md`](docs/backlog.md) (future work), [`docs/testing/COVERAGE.md`](docs/testing/COVERAGE.md) (scenario matrix — Tier C, subordinate to code/tests).
 
-- Ping **[@heatdance](https://t.me/heatdance)** on Telegram if you’re unsure about scope, want a quick review plan, or need **`develop`** updated after your merge.
+---
 
-### Short default rules
+## Tech stack
 
-- Prefer **small, focused** changes; preserve `data-testid`, route names, and Socket.IO contracts unless you are intentionally versioning an API.
-- For copy or tone, match existing screens and shared server messages (routes, `app/events/`).
-- See **`docs/context/BACKLOG.md`** for larger initiatives (Playwright E2E, initiative-on-player-side, etc.).
+- **Python 3.11+** (often 3.12 locally)
+- Flask, Flask-Login, Flask-SocketIO, Flask-Limiter, SQLAlchemy, SQLite
+- Pillow for portraits
+- Tailwind (CDN), [`app/static/css/ui.css`](app/static/css/ui.css), [`app/static/js/ui_utils.js`](app/static/js/ui_utils.js)
+
+---
+
+## Contributing
+
+Work from **`develop`**; small, focused PRs; run **`pytest`** (or tests near your change) before merge.
+
+**Before you change behavior**
+
+1. Skim [`docs/requirements-done.json`](docs/requirements-done.json) for what already shipped.
+2. Check [`docs/known-issues-to-do.json`](docs/known-issues-to-do.json) so you don’t duplicate a known bug.
+
+**Integration contracts (do not break casually)**
+
+- **`data-testid`** in templates — E2E and tooling depend on them.
+- **`url_for` / blueprint names** — must stay consistent across templates and Python.
+- **Socket.IO** — event names and payloads must match [`app/events/`](app/events/) and all listeners (GM, battle, lobby, spectator).
+- **`app/models.py`** — no automated migrations; coordinate schema changes.
+- **User-visible copy** — often duplicated in `flash()` / `jsonify()` and templates/JS; update together.
+
+**Branches:** branch off `develop`, merge back via PR to `develop`. Name branches with a short prefix, e.g. `fix/lobby-flash`, `docs/readme`.
+
+Questions or scope check: **[@heatdance](https://t.me/heatdance)** on Telegram.
+
+---
+
+## Author
+
+- **Telegram:** [@heatdance](https://t.me/heatdance)

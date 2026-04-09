@@ -29,6 +29,10 @@ P2.
 ## 2. [ ] **Token State Switch**: Currently all creature tokens have one stance. We need to add an ability to switch token mid-battle to a different stance with a simple animation.
 - this is needed for special enemy attacks to better signalize a type of attack
 
+## 3. [ ] **Add PDF Viewer for Character Sheet**:
+
+## 4. [ ] **Add Status Effects**:
+
 Normal.
 
 ## 1. [ ] **Add Graceful Transitions**: Currently most event just happen by redirecting users to relevant pages. At best, a flash message is shown. We need to make transition between states more graceful. For example (not limited by):

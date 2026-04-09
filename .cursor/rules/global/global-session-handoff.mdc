@@ -1,0 +1,39 @@
+---
+description: Session handoff file — read at start of repo-touching turns, overwrite after substantive work; survives chat compaction; git + chat outrank it if they disagree.
+alwaysApply: true
+---
+
+# Session handoff
+
+## File locations
+
+| Path | Role |
+|------|------|
+| **`.cursor/temp/session_handoff.md`** | **Live** handoff — overwritten when refreshed (typically gitignored with `temp/`). |
+| **`.cursor/temp/session_handoff.template.md`** | **Backup / shape reference** — same folder; copy sections when creating or resetting the live file. |
+
+## Read (start of turn)
+
+When the turn may **read, edit, verify** repo files, run tests, or resolve doc/code conflicts:
+
+1. **If** `.cursor/temp/session_handoff.md` **exists**, read it **before** deep work (right after or with bootstrap: see **`global-agents-bootstrap`** — handoff immediately before **`harness-map`** for fastest resume context).
+
+2. If the file is **missing**, optional: create it from **`.cursor/temp/session_handoff.template.md`** on first substantive repo touch of the session (if that template exists; otherwise use the section headings in this rule).
+
+3. **Purely conversational** turns (no repo/tools): **skip** read and skip refresh.
+
+## Write / refresh (end of turn)
+
+After **substantive** repo work — multi-file edits, meaningful investigation with a clear outcome, completion of a pipeline **phase**, or stopping mid-task — **overwrite** `.cursor/temp/session_handoff.md` using the **same section headings** as the template. Rules:
+
+- **Short:** target **under ~30 lines** total.
+- **Facts only:** what changed, what’s blocked, what’s next — not long reasoning.
+- **No secrets** (tokens, passwords, cookies).
+
+**Precedence:** If this file disagrees with **git**, **Tier A docs**, or **user chat**, trust those sources and **fix** the handoff on the next refresh.
+
+## Hygiene
+
+- **Single live file** at `.cursor/temp/session_handoff.md` — do not scatter multiple handoff files.
+- When deleting pipeline temp dirs (`dev_[TASK-ID]/`, `intel_*`, etc.), **do not** delete **`session_handoff.md`** or **`session_handoff.template.md`** in the `temp/` root unless the user asks to **clear session state**.
+- The user may delete `session_handoff.md` anytime to reset resume context.

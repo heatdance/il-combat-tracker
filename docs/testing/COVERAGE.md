@@ -1,5 +1,7 @@
 # Test Coverage Matrix — Mork Borg Combat Tracker (RELEASE-v1.0)
 
+> **Reference only (Tier C).** This matrix is an audit checklist. If it disagrees with **running code**, **`pytest`**, or **[`docs/requirements-done.json`](../requirements-done.json)**, treat those as authoritative and update this document afterward. See [`.cursor/context/authority-tiers.md`](../../.cursor/context/authority-tiers.md).
+
 This document outlines the comprehensive testing matrix for the Mork Borg Combat Tracker. It covers CRUD operations, role-based behaviors, WebSocket synchronization, and infrastructure edge cases, including specific scenarios derived from user feedback and transcript-mined regressions.
 
 ## Document Control
@@ -7,7 +9,7 @@ This document outlines the comprehensive testing matrix for the Mork Borg Combat
 - **Pipeline:** Tester Coverage Pipeline (Global Coverage Review — audit-agent)
 - **Last Updated:** 2026-04-01
 - **Status:** Finalized (Audited & Hardened)
-- **Sources:** `requirements-done.md`, `requirements-to-do.md`, `app/` implementation scan, User Feedback (GM & Player Pre-battle, Basic Battle Workflow, Session Management).
+- **Sources:** [`docs/requirements-done.json`](../requirements-done.json), [`docs/requirements-to-do.json`](../requirements-to-do.json), `app/` implementation scan, User Feedback (GM & Player Pre-battle, Basic Battle Workflow, Session Management). Design mockups live under [`docs/design/actual-design/`](../design/actual-design/) (reference only; not a spec).
 
 ## Scope Notes (Critical)
 

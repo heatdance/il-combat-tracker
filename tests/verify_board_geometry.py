@@ -71,14 +71,15 @@ def setup_board(app, auth_gm, db, tmp_path):
         db.session.add(char)
         db.session.commit()
         
+        char_id = char.id
         # Store IDs to avoid detached instance issues
-        return c_id, pc.id
+        return c_id, pc.id, char_id
 
 def test_bw_e4_01_geometry_and_zindex(client, app, setup_board):
     """BW-E4-01: Background geometry 16:9 and z-index stacking."""
-    # Set selected_character in session to bypass redirect
+    _, _, char_id = setup_board
     with client.session_transaction() as sess:
-        sess['selected_character'] = 1 # Assuming the first character created has ID 1
+        sess['selected_character'] = char_id
         
     response = client.get("/battle")
     assert response.status_code == 200
@@ -94,7 +95,7 @@ def test_bw_e4_01_geometry_and_zindex(client, app, setup_board):
 
 def test_gm_pre_013_persistence_ui(client, app, setup_board, db, auth):
     """GM-PRE-013: Full board persistence after logout/login (UI check)."""
-    c_id, pc_id = setup_board
+    c_id, pc_id, _ = setup_board
     
     # Verify board state in dashboard via snapshot (server-side persistence)
     response = client.get("/debug/snapshot")
@@ -109,7 +110,7 @@ def test_gm_pre_013_persistence_ui(client, app, setup_board, db, auth):
 
 def test_rdf_e2_p_01_hidden_stats(client, app, setup_board, db):
     """RDF-E2-P-01: Hidden HP and Name (?? / ???)."""
-    _, pc_id = setup_board
+    _, pc_id, char_id = setup_board
     
     with app.app_context():
         pc_db = db.session.get(PlacedCreature, pc_id)
@@ -117,9 +118,8 @@ def test_rdf_e2_p_01_hidden_stats(client, app, setup_board, db):
         pc_db.name_visible = False
         db.session.commit()
     
-    # Set selected_character in session to bypass redirect
     with client.session_transaction() as sess:
-        sess['selected_character'] = 1
+        sess['selected_character'] = char_id
         
     response = client.get("/battle")
     html = response.data.decode()
@@ -135,15 +135,15 @@ def test_rdf_e2_p_01_hidden_stats(client, app, setup_board, db):
 
 def test_inj_cur_02_curtain_off(client, app, setup_board, db):
     """INJ-CUR-02: Curtain Off disables overlay in battle state."""
+    _, _, char_id = setup_board
     with app.app_context():
         gs = GameSession.query.first()
         gs.state = 'battle'
         gs.curtain_dropped = False
         db.session.commit()
     
-    # Set selected_character in session to bypass redirect
     with client.session_transaction() as sess:
-        sess['selected_character'] = 1
+        sess['selected_character'] = char_id
         
     response = client.get("/battle")
     html = response.data.decode()

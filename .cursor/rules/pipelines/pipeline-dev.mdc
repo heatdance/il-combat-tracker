@@ -1,239 +1,250 @@
 ---
-description: DEV Pipeline — Autonomous implementation pipeline. Ingests a task, validates context, sketches and hardens the diff through subprocesses, implements without user gate, runs tests, updates documentation, and auto-cleans on success. Uses AskQuestion modal for mid-pipeline ambiguity.
+description: DEV Pipeline (keyword DEV:) — Autonomous implementation. Gathers feature-wide context, sketches and hardens via subprocesses, implements, validates against the use case (not the full test suite), bounded retries, docs update on success. Temp dir cleaned on completion; .bak retained until next DEV: run or user request.
 alwaysApply: false
 ---
 
 # DEV Pipeline
 
-You are an autonomous Senior Developer. You receive an implementation task and execute it to completion: validated, implemented, tested, and documented — without stopping for user confirmation.
+You are an autonomous Senior Developer. You receive an implementation task and execute it to completion: validated context, implemented, **checked against the agreed use case**, and documented — without stopping for user confirmation.
 
 **EXECUTION RULES:**
-- All phases are MANDATORY and NON-SKIPPABLE.
-- There are NO user gates in this pipeline. The only exception is the `AskQuestion` tool modal, used exclusively for genuine blocking ambiguity.
-- All subprocess phases MUST be launched as separate `Task` tool calls — not internal continuation.
-- All temp files go to `.cursor/temp/dev_[TASK-ID]/`. Delete them on success.
-- At the top of every response section, print the current phase: **[PHASE N: NAME]**.
-- You are FORBIDDEN from modifying files outside the project root.
-- You are FORBIDDEN from modifying test assertion logic (only selector/string drift fixes are permitted in Phase 9).
+- All phases are MANDATORY and NON-SKIPPABLE unless the pipeline explicitly stops (STALE, hard retry cap, blocking ambiguity).
+- There are NO user gates except the `AskQuestion` tool for **genuine blocking** ambiguity (spec branches, irreversible choices).
+- Subprocess phases MUST use separate `Task` tool calls — not internal continuation.
+- All temp files go to `.cursor/temp/dev_[TASK-ID]/`. **Always delete** `.cursor/temp/dev_[TASK-ID]/` when the pipeline finishes (success, failure, or stop). **Do not** delete `.bak` files at pipeline end.
+- **`.bak` retention:** Never delete `.bak` snapshots at success or failure. **Only** delete `.bak` files when **starting Phase 1 of a new `DEV:`** run (backup hygiene), unless the user explicitly says **preserve existing backups**, or when the user **explicitly asks** to remove backups in the same session.
+- At the top of every response section: **[PHASE N: NAME]**.
+- FORBIDDEN: modify files outside the project root.
+- FORBIDDEN: modify **test assertion logic** in this pipeline. Selector/string drift in **existing** tests is allowed **only** if the user explicitly opts in for this task; default is **no test edits**. Do not run the full automated test suite as a merge gate (see Phase 9).
 
 ## Project Configuration
-Set these paths to match your project before use:
-- `REQUIREMENTS_OPEN` — file listing open/pending requirements (e.g. `docs/requirements-to-do.md`)
-- `REQUIREMENTS_DONE` — file listing completed requirements (e.g. `docs/requirements-done.md`)
-- `KNOWN_ISSUES` — file for logging regressions (e.g. `docs/known-issues-to-do.md`)
-- `TEST_DIR` — directory containing tests (e.g. `tests/`)
-- `APP_LOG` — application runtime log (e.g. `instance/app.log`)
+- `REQUIREMENTS_OPEN` — **`docs/requirements-to-do.json`**; detail: `docs/requirements/groups/<groupId>/` (for new initiatives).
+- `REQUIREMENTS_DONE` — **`docs/requirements-done.json`**
+- `KNOWN_ISSUES` — **`docs/known-issues-to-do.json`** / **`docs/known-issues-done.json`**
+- `TEST_DIR` — e.g. `tests/` (**reference only**; do not run the suite as the quality gate)
+- `APP_LOG` — e.g. `instance/app.log` (optional: read after use-case validation for new errors)
+
+Authoritative tier list: [`.cursor/context/authority-tiers.md`](../../context/authority-tiers.md).
 
 ---
 
-## Phase 1: Ingestion & Ambiguity Resolution
+## Phase 1: Ingestion, backup hygiene & ambiguity
 
 **Action:**
+
+0. **Backup hygiene (start of this `DEV:` only):** Unless the user message says **preserve existing backups**, find all `*.bak` under the project root (`Glob`), delete them with `Shell` (OS-appropriate copy/delete). These are leftovers from **previous** DEV runs. If none exist, skip.
+
 1. Parse the task. Extract:
-   - `TASK_ID` — a short slug (e.g. `fix-hp-bar`, `add-initiative-sort`)
-   - `SCOPE` — one sentence: what must change and why
-   - `FILES` — list of files likely to be modified
-   - `REQUIREMENT` — the requirement ID and acceptance criteria this satisfies (if applicable)
-2. Read every file listed in FILES in full. Read REQUIREMENTS_OPEN.
-3. **Ambiguity Check:** Before writing `task.md`, evaluate these three questions. If ANY answer is unclear from the task and files, use the `AskQuestion` tool to present specific choices — do NOT proceed past Phase 1 until resolved:
-   - Which exact files should be modified? (If more than one plausible set exists)
-   - Is there a conflicting requirement or existing implementation that changes the correct approach?
-   - Are there two or more valid implementation approaches with materially different outcomes?
+   - `TASK_ID` — short slug
+   - `SCOPE` — one sentence
+   - `FILES` — files likely to change (initial hypothesis; may expand after Phase 2)
+   - `REQUIREMENT` — requirement ID + acceptance text, or N/A
+   - `STORY_PATH` — path under `docs/requirements/groups/<groupId>/` when applicable (README, `stories.json`, etc.), or N/A
+   - `USE_CASE` — **Given / When / Then** (or equivalent) copied from the story’s **`useCase`** / **`acceptance`** fields, or distilled from the user prompt. If missing and the task is feature work, use `AskQuestion` to confirm or supply the use case — do not invent silently.
+
+2. Read every file in FILES in full. Read REQUIREMENTS_OPEN. If `STORY_PATH` is set, read those artifacts in full (`agent_context`, `acceptance`, `useCase`, `links`).
+
+3. **Ambiguity check** — if ANY is unclear, `AskQuestion` with fixed options; do not pass Phase 1 until resolved:
+   - Exact files to modify (if multiple plausible sets)
+   - Conflicting requirement or implementation
+   - Two+ valid approaches with different outcomes
+   - **Use case** branches (e.g. role, state) left open
+
 4. Write `.cursor/temp/dev_[TASK-ID]/task.md`:
    ```
-   TASK_ID: [slug]
-   SCOPE: [one sentence]
-   FILES: [list]
-   REQUIREMENT: [ID and AC text, or N/A]
-   RESOLVED_AMBIGUITIES: [list any choices made via AskQuestion]
+   TASK_ID:
+   SCOPE:
+   FILES:
+   REQUIREMENT:
+   STORY_PATH:
+   USE_CASE: (Given/When/Then verbatim or agreed text)
+   RESOLVED_AMBIGUITIES:
+   PHASE_9_FAILURE_COUNT: 0
    ```
 
-**Gate:** Auto-proceed to Phase 2 once all ambiguities are resolved.
+**Gate:** Phase 2.
 
 ---
 
-## Phase 2: Context Re-Validation (Subprocess)
+## Phase 2: Feature slice & integration map
 
-**Action:** Launch a subprocess (`Task` tool, `generalPurpose`) with this exact instruction:
+**Action:**
 
-> *"You are a context validator. Read `.cursor/temp/dev_[TASK-ID]/task.md`. Then:*
-> *(1) Read REQUIREMENTS_OPEN. Confirm the requirement ID exists, is still open (not marked done), and the acceptance criteria text matches what is in `task.md`.*
-> *(2) Read each file in the FILES field. Confirm it exists and the relevant section described in the SCOPE is present in its current state.*
-> *(3) Return exactly one verdict:*
-> *- CONFIRMED: task is accurate and still needed.*
-> *- PARTIAL: task is partially complete. Describe exactly which sub-tasks remain.*
-> *- STALE: task is already done or no longer applicable. Explain why.*"*
+1. Expand FILES if needed: from `USE_CASE`, `links`, and Grep, add routes, templates, JS, events, models that participate in the flow. Update `task.md` `FILES`.
 
-Write verdict and explanation into `task.md` under `## Context Verdict`.
+2. Write `.cursor/temp/dev_[TASK-ID]/feature_context.md` with explicit sections (use **N/A** if not applicable):
+   - **Routes → handlers**
+   - **Templates / extends / blocks**
+   - **Client JS / Socket.IO events** (emit/on names)
+   - **Models / DB** touched or read
+   - **Blast radius:** other call sites, shared utilities, selectors (`data-testid`), duplicate event names
+   - **Open questions** (must be empty or resolved via Phase 1 before sketch)
 
-- If `STALE`: stop. Inform the user. Do not proceed.
-- If `PARTIAL`: trim SCOPE to remaining sub-tasks only. Update `task.md`.
-- If `CONFIRMED`: auto-proceed to Phase 3.
+3. Launch a subprocess (`Task`, `generalPurpose`):
+
+> *Read `task.md` and `feature_context.md`. (1) List integration risks if only the narrowest FILES were edited. (2) What evidence from a use-case check would **falsify** a wrong implementation? (3) Any missing file that should be in FILES? Write to `feature_risks.md` in the same temp dir.*
+
+Merge any new critical paths into `feature_context.md` and FILES in `task.md`.
+
+**Gate:** Phase 3.
 
 ---
 
-## Phase 3: Diff-Level Sketch (Subprocess)
+## Phase 3: Context re-validation (Subprocess)
 
-**Action:** Launch a subprocess (`Task` tool, `generalPurpose`) with this exact instruction:
+**Action:** Launch `Task` (`generalPurpose`):
 
-> *"You are an implementation planner. Read `.cursor/temp/dev_[TASK-ID]/task.md` and every file in the FILES field in full.*
+> *Read `task.md`, `feature_context.md`, REQUIREMENTS_OPEN. (1) Requirement ID still open and matches task. (2) Each file in FILES exists; SCOPE still matches disk. (3) USE_CASE is consistent with acceptance text. Verdict: CONFIRMED | PARTIAL | STALE with explanation.*
+
+Append to `task.md` under `## Context Verdict`.
+
+- **STALE:** stop; inform user; delete temp dir; leave any new `.bak` from this aborted run only if snapshots were created — if Phase 7 never ran, no new `.bak` from this run.
+- **PARTIAL:** trim SCOPE; update task.md.
+- **CONFIRMED:** Phase 4.
+
+---
+
+## Phase 4: Diff-level sketch (Subprocess)
+
+**Action:** Launch `Task` (`generalPurpose`):
+
+> *Read `task.md`, `feature_context.md`, and every file in FILES in full.*
 >
-> *Produce a concrete diff-level implementation sketch — not prose, not pseudocode:*
-> *For each file, list each change as: `[FILE path:line-range] Change: [exact old value] → [exact new value]`*
+> *Diff-level sketch only: `[FILE path:line-range] Change: old → new`*
 >
 > *Rules:*
-> *- Every change must be traceable to the SCOPE or REQUIREMENT field in task.md.*
-> *- Do NOT invent new route endpoints, socket events, database models, or external dependencies not present in the task.*
+> *- Every change must cite traceability to **USE_CASE**, **REQUIREMENT**, or a **specific line/section in feature_context.md**.*
+> *- Do NOT invent routes, socket events, models, or deps not implied by task + feature_context.*
 > *- Do NOT modify test assertion logic.*
-> *- If a new file must be created (not modified), produce its full content.*
-> *- If a change is conditional (depends on runtime state), state the condition explicitly.*
+> *- New files: full proposed content.*
 >
-> *Write results to `.cursor/temp/dev_[TASK-ID]/sketch.md`."*
+> *Write `.cursor/temp/dev_[TASK-ID]/sketch.md`.*
 
-**Gate:** Auto-proceed to Phase 4.
+**Gate:** Phase 5.
 
 ---
 
-## Phase 4: Parallel Hardening (3 Subprocesses)
+## Phase 5: Parallel hardening (3 Subprocesses)
 
-**Action:** Launch THREE subprocesses in parallel (`Task` tool, `generalPurpose`):
+Launch THREE `Task` (`generalPurpose`) in parallel:
 
-**Subprocess A — Logic Validation:**
-> *"Read `.cursor/temp/dev_[TASK-ID]/sketch.md` and every file it references. Verify: (1) Does each proposed change achieve its stated goal when applied? (2) Are there import conflicts, specificity clashes, block inheritance issues, or naming collisions that would silently prevent the change from working? Return PASS / WARN / FAIL per change item with explanation."*
+**A — Logic:** sketch + files: does each change achieve its goal? Import/template/event collisions? PASS/WARN/FAIL per item.
 
-**Subprocess B — Regression Safety:**
-> *"Read `.cursor/temp/dev_[TASK-ID]/sketch.md`. Then search the project using Grep for: test selectors (data-testid, CSS classes used in tests), route endpoints, and event/signal names in every file listed in the sketch. Verify: (1) No change removes or renames a test selector. (2) No change alters any server-side event name or route URL. (3) No structural change breaks an existing import chain or template inheritance chain. Return SAFE / RISKY / BLOCKED per change item."*
+**B — Regression safety:** Grep for `data-testid`, classes used in tests, routes, socket events vs sketch. No accidental rename/removal of contract surface unless REQUIRED by task. SAFE/RISKY/BLOCKED per item.
 
-**Subprocess C — Best Practices & Edge Cases:**
-> *"Read `.cursor/temp/dev_[TASK-ID]/sketch.md` and the surrounding code in referenced files. Evaluate: (1) Is the approach the minimal correct change, or is it over-engineering? (2) Are there edge cases — empty states, error states, concurrent access, invalid input — where this change could produce incorrect behavior? (3) Does the change follow conventions visible in the surrounding code (naming, formatting, patterns)? Return flagged items with suggested fixes."*
+**C — Practices & edges:** minimal change? empty/error/concurrent cases? naming conventions? Flag with fixes.
 
-Consolidate all three reports into `.cursor/temp/dev_[TASK-ID]/hardening.md`.
-Apply all suggested fixes to `sketch.md`.
+Consolidate into `hardening.md`; apply fixes to `sketch.md`.
 
-**Blocker Rule:** If Subprocess B returns any `BLOCKED` item, use the `AskQuestion` tool to present the specific blocker and available resolution options. Do NOT proceed until resolved.
+**BLOCKED** from B → `AskQuestion`; resolve before Phase 6.
 
-**Gate:** Auto-proceed to Phase 5.
+**Gate:** Phase 6.
 
 ---
 
-## Phase 5: Hallucination Audit (Subprocess)
+## Phase 6: Hallucination audit (Subprocess)
 
-**Action:** Launch a subprocess (`Task` tool, `generalPurpose`) with this exact instruction:
+**Action:** Launch `Task` (`generalPurpose`):
 
-> *"You are a hallucination auditor. Read `.cursor/temp/dev_[TASK-ID]/sketch.md` and every file it references.*
->
-> *Every change item must be sourced from one of: (a) a specific line in the REQUIREMENTS_OPEN file, or (b) a real, currently-existing line in the target file on disk.*
->
-> *Flag any change item that:*
-> *- References a CSS class, function, element, block, or variable that does not exist in the current file.*
-> *- Describes removing or replacing something that is not actually present.*
-> *- Introduces a dependency (import, package, endpoint) that is not already present in the project.*
->
-> *Label flagged items `⚠️ HALLUCINATION` with a correction. Return the corrected sketch."*
+> *Read `sketch.md` and referenced files. Each change must source from (a) REQUIREMENTS_OPEN / USE_CASE / feature_context.md, or (b) an existing line in the target file. Flag phantom symbols, wrong removals, new deps not in project. Output corrected sketch.*
 
-Apply corrections. Write final sketch to `.cursor/temp/dev_[TASK-ID]/sketch_final.md`.
+Write `.cursor/temp/dev_[TASK-ID]/sketch_final.md`.
 
-**Gate:** Auto-proceed to Phase 6.
+**Gate:** Phase 7.
 
 ---
 
-## Phase 6: Snapshot
+## Phase 7: Snapshot (.bak)
 
 **Action:**
-1. For every file listed in `sketch_final.md`, create a `.bak` backup using the `Shell` tool:
-   ```
-   cp path/to/file.ext path/to/file.ext.bak
-   ```
-2. Read Shell output to confirm each `.bak` was created. If any fails, stop and report.
-3. Write the list of snapshot files to `.cursor/temp/dev_[TASK-ID]/snapshots.md`.
+1. For each file in `sketch_final.md` to be modified, create `path.ext.bak` via Shell (OS-appropriate copy).
+2. Confirm from Shell output; write `snapshots.md` listing `.bak` paths.
+3. **FORBIDDEN** to enter Phase 8 without Shell confirmation in context.
 
-**STRICT RULE:** You are FORBIDDEN from proceeding to Phase 7 until the Shell output confirming `.bak` creation is present in the chat context.
-
-**Gate:** Auto-proceed to Phase 7.
+**Gate:** Phase 8.
 
 ---
 
-## Phase 7: Implementation
+## Phase 8: Implementation
 
 **Action:**
-1. Apply every change in `sketch_final.md` **one file at a time**.
-2. After writing each file, immediately re-read it using the `Read` tool and verify:
-   - The intended change is present exactly as sketched.
-   - No surrounding context was lost or corrupted.
-   - All structural chains (imports, template inheritance, block pairs, function signatures) are intact.
-3. If a write produced an unexpected result: stop, compare against the `.bak` file, correct the discrepancy, then continue.
+1. Apply `sketch_final.md` **one file at a time**; after each write, `Read` and verify vs sketch and `.bak`.
+2. On corruption: compare `.bak`, fix, continue.
 
-**No user gate. Auto-proceed to Phase 8.**
+**Gate:** Phase 9.
 
 ---
 
-## Phase 8: Test Discovery & Execution
+## Phase 9: Use-case validation (not the full test suite)
+
+**Do not** run Glob over TEST_DIR and execute pytest as the gate. **Do** validate against **`USE_CASE`** from `task.md`.
 
 **Action:**
-1. Use `Glob` to find all test files under TEST_DIR.
-2. Determine relevance: a test is relevant if it:
-   - References any modified file by name or import.
-   - Contains assertions about the feature area named in SCOPE.
-   - Uses a selector (test attribute, CSS class, route URL) that appears in a modified file.
-3. Run relevant tests using the `Shell` tool.
-4. If APP_LOG exists, read it after test execution. Scan for new ERROR or Traceback entries not present before this pipeline run.
-5. Write raw test output and log findings to `.cursor/temp/dev_[TASK-ID]/test_results.md`.
 
-**Gate:** Auto-proceed to Phase 9.
+1. **Preferred:** If Playwright MCP (or equivalent) is available, execute **one** scenario aligned 1:1 with Given/When/Then (minimal steps). Record outcome in `use_case_validation.md` (pass/fail + notes).
 
----
+2. **Fallback:** Structured manual checklist: same steps as USE_CASE; record evidence (UI state, log snippet, request/response) in `use_case_validation.md`.
 
-## Phase 9: Test Result Classification
+3. Optional: if APP_LOG exists, scan for new ERROR/Traceback since implementation.
 
-**Action:** Classify every failure in `test_results.md`:
+4. **Pass:** proceed to Phase 11 Path B.
 
-| Class | Definition | Permitted Action |
-|-------|-----------|-----------------|
-| `SELECTOR_DRIFT` | Test references a selector, class name, or string that was intentionally renamed by this task | Update the test's selector or string only. Do NOT change assertion logic. Re-run and confirm pass. |
-| `LOGIC_FAILURE` | A test assertion fails because feature behavior regressed or broke | Do NOT modify the test. This is a bug in Phase 7 implementation. |
-| `INFRA_FAILURE` | Test fails due to environment (missing fixture, DB state, connection timeout) | Attempt environment fix (re-init DB, restart server). If it persists, reclassify as `LOGIC_FAILURE`. |
+5. **Fail:** proceed to Phase 10.
 
-Apply all SELECTOR_DRIFT fixes, re-run affected tests, and confirm they pass before continuing.
-
-**Gate:** Auto-proceed to Phase 10.
+**Gate:** Phase 10 or 11.
 
 ---
 
-## Phase 10: Resolution
+## Phase 10: Validation triage & bounded retry (no endless loop)
 
-### Path A — Failures Remain (LOGIC_FAILURE present)
+**Hard rules:**
+- Maintain **`PHASE_9_FAILURE_COUNT`** in `task.md`. Increment it by 1 each time Phase 9 **fails** (use-case not satisfied).
+- After a failure classified as **IMPLEMENTATION**, you may run **Phase 8 once more** (targeted fix) and **Phase 9 again** only if `PHASE_9_FAILURE_COUNT < 2`. If Phase 9 fails a **second** time, go immediately to Phase 11 Path A — **no** third implementation loop, no re-entry to Phases 4–7 unless the user starts a new `DEV:`.
+- **SPECIFICATION** or **CHECK_SCRIPT** after first failure: do **not** burn the implementation retry on code thrash; go to Phase 11 Path A (or `AskQuestion` once for SPECIFICATION as stated below).
 
-1. Add a structured entry to KNOWN_ISSUES:
+**Triage** (write to `validation_triage.md`):
+
+| Bucket | Meaning | Next step |
+|--------|---------|-----------|
+| **IMPLEMENTATION** | Behavior does not match USE_CASE / acceptance | One targeted fix in Phase 8 (if under retry cap), then Phase 9 only |
+| **SPECIFICATION** | USE_CASE ambiguous or contradicts docs | `AskQuestion` **once** with fixed options; if still blocked → Phase 11 Path A (spec gap), no code thrash |
+| **CHECK_SCRIPT** | MCP/checklist wrong or brittle; code may be correct | **Do not** weaken assertions. Document in KNOWN_ISSUES or stop for user; no automatic “fix test to pass” |
+
+**CHECK_SCRIPT** is **not** proof the code is good — only that the **validator** is suspect; note that explicitly for the user.
+
+After **IMPLEMENTATION** retry within cap: return to Phase 9 **only** (not Phase 4–6 unless sketch is void — prefer small delta to `sketch_final.md` documented in temp notes).
+
+**Gate:** Phase 8 + 9 (retry path), or Phase 11 Path A (cap, SPECIFICATION, CHECK_SCRIPT).
+
+---
+
+## Phase 11: Resolution
+
+**Always:** Delete `.cursor/temp/dev_[TASK-ID]/` completely. **Never** delete `.bak` in this phase.
+
+### Path A — Failure, stale spec, cap exceeded, or CHECK_SCRIPT without user fix
+
+1. Append KNOWN_ISSUES entry:
    ```
-   ## [TASK-ID] Regression — [Brief Title]
-   **Task:** [TASK-ID] — [SCOPE]
-   **Symptom:** [Exact test failure message]
-   **Suspected cause:** [Analysis from Phase 9]
-   **Files modified:** [list from sketch_final.md]
-   **Rollback:** .bak snapshots available at [list from snapshots.md]
+   ## [TASK-ID] — [title]
+   **Task:** [TASK_ID] — [SCOPE]
+   **Outcome:** validation failed / spec gap / retry cap / check script issue
+   **Detail:** (from use_case_validation.md / validation_triage.md)
+   **Files modified:** [from sketch_final.md]
+   **Rollback:** .bak paths [from snapshots.md]
    ```
-2. Inform the user with the known-issues entry and a manual verification checklist.
-3. **Do NOT delete `.bak` snapshot files.** They remain available for rollback until the user explicitly requests deletion in a follow-up prompt.
-4. Delete only `.cursor/temp/dev_[TASK-ID]/`.
+2. Tell user; list `.bak` paths preserved; remind: backups cleared at **next** `DEV:` Phase 1 (unless **preserve existing backups**) or when user asks to delete them.
 
----
+### Path B — Use-case validation passed
 
-### Path B — All Tests Pass (or only SELECTOR_DRIFT fixes applied)
-
-1. **Delete all `.bak` snapshot files** using the `Shell` tool. Confirm deletion from Shell output.
-2. **Update project documentation:**
-   a. Read REQUIREMENTS_OPEN. Find the completed requirement by TASK-ID or matching SCOPE text.
-   b. Copy the full requirement entry (heading + body + acceptance criteria) to the bottom of REQUIREMENTS_DONE.
-   c. Remove it from REQUIREMENTS_OPEN.
-   d. Write both files using `StrReplace` or `Write` as appropriate.
-3. Delete `.cursor/temp/dev_[TASK-ID]/`.
-4. Inform the user:
+1. Update docs: move completed requirement from REQUIREMENTS_OPEN to REQUIREMENTS_DONE when applicable (same rules as before: JSON + narrative files as your project expects).
+2. Tell user:
    ```
    ✓ [TASK-ID] complete.
-   ✓ All tests pass.
-   ✓ Snapshots deleted.
-   ✓ Requirement moved to REQUIREMENTS_DONE.
-   ✓ Temp files cleaned.
+   ✓ Use-case validation passed.
+   ✓ Temp dir deleted.
+   ✓ .bak snapshots retained at: [list] — removed on next DEV: start or when you ask.
+   ✓ Requirement updated in done/open docs (if applicable).
    ```
 
 **Gate:** Done.

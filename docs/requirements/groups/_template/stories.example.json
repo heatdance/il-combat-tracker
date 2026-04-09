@@ -1,0 +1,26 @@
+{
+  "groupId": "SG-9",
+  "version": 1,
+  "title": "Example story group",
+  "globalRefs": {
+    "todoItemId": "SG-9",
+    "doneItemId": null
+  },
+  "stories": [
+    {
+      "id": "SG-9-1",
+      "title": "Example story",
+      "status": "planned",
+      "acceptance": ["Criterion one", "Criterion two"],
+      "useCase": {
+        "given": "User is on …",
+        "when": "They click …",
+        "then": "…"
+      },
+      "links": {
+        "routes": "app/routes_player.py",
+        "templates": "app/templates/example.html"
+      }
+    }
+  ]
+}

@@ -1,28 +1,31 @@
-# Cursor HOW-TO
+CURSOR HOW-TO (humans only)
 
-Work only in the **project root**. Defaults: **`global/global-mentorship.mdc`**. Enforcement: **`global/global-router.mdc`**.
+Work from the repository root. Commands and contracts: **`AGENTS.md`**. This file is the **`.cursor/`** layout + keyword list; **map and how to run** live in **`global-router.mdc`** (always applied).
 
-One **keyword** per pipeline — start your message with **`KEYWORD:`** (include the colon) and run that pipeline from Phase 1:
 
-| Keyword | Pipeline |
-| :--- | :--- |
-| **AUDIT:** | `pipelines/pipeline-audit.mdc` |
-| **DEV:** | `pipelines/pipeline-tutor.mdc` |
-| **THINKER:** | `pipelines/pipeline-thinker.mdc` |
-| **QA:** | `pipelines/pipeline-qa.mdc` |
-| **GENERAL:** | `pipelines/pipeline-general.mdc` |
-| **IMPLEMENT:** | `pipelines/pipeline-dev.mdc` |
+WHAT IS .cursor/
 
-**AUDIT** — Inspect code, docs, or design; trace claims to sources; red-team; one structured, sourced report.
+  .cursor/HOW-TO.md          this file
+  .cursor/rules/global/      global-*.mdc (router, bootstrap, harness, handoff)
+  .cursor/rules/pipelines/   pipeline-intel.mdc (SPEC AUDIT THINK) · pipeline-tutor.mdc (TEACH) · pipeline-dev.mdc (DEV)
+  .cursor/context/           harness-map, authority-tiers, agent-skills-map
+  .cursor/skills/            optional SKILL.md
+  .cursor/temp/              scratch; session handoff
 
-**DEV** — Mentor flow: teach, review, scaffold; no autonomous rewrite of project app code unless the user opts in.
 
-**THINKER** — Analysis or planning (features, architecture, decisions); temp artifacts and validation; not a substitute for **IMPLEMENT:**.
+KEYWORDS
 
-**QA** — Tests and verification only; pipeline picks WRITE vs VERIFY from your wording; does not edit app source except as the pipeline allows.
+**SPEC:** · **AUDIT:** · **THINK:** · **TEACH:** · **DEV:** — one keyword at message start (with colon). Routing and execution: **`.cursor/rules/global/global-router.mdc`**.
 
-**GENERAL** — Internal draft → validation → final answer; does not alone authorize editing application code (see mentorship).
+| Keyword | Playbook |
+|--------|----------|
+| SPEC / AUDIT / THINK | `pipeline-intel.mdc` |
+| TEACH | `pipeline-tutor.mdc` |
+| DEV | `pipeline-dev.mdc` |
 
-**IMPLEMENT** — Autonomous task delivery: implement, test, document per pipeline; use when you want full repo work without tutor gates.
+If **`Task`** is unavailable, run the pipeline phase **inline** and label **`[PHASE N: NAME]`** (or the label style the playbook uses).
 
-Otherwise **`@pipelines/<file>.mdc`**. **Keyword** overrides a conflicting `@`. If **`Task`** is unavailable, run validation phases **inline** (`[PHASE N: NAME]`).
+
+COPYING THIS HARNESS
+
+Reuse layout + router pattern; rewrite playbook bodies and **AGENTS.md** per repo.

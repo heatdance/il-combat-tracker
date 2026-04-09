@@ -75,16 +75,14 @@ def test_invalid_upload_format_handling(client, auth_factory, db):
     }
     
     # 3. POST to /create_character
-    # The app uses PIL.Image.open(file) in save_portrait which will raise an error for non-images
+    # save_portrait() saves the raw bytes when there is no crop_data (no PIL validation on type).
     response = client.post('/create_character', data=data, content_type='multipart/form-data', follow_redirects=True)
     
-    # 4. Assertions
-    # According to app/routes_player.py:48, if PIL fails, it falls back to saving the raw file.
-    # However, we want to see how the app handles it.
-    # If it fails completely, the global error handler should catch it.
-    assert response.status_code in [200, 302, 500]
-    
-    # If it saved, verify it's there but maybe check if we should harden this later.
-    # For now, we just ensure the app doesn't crash with an unhandled exception.
-    if response.status_code == 500:
-        assert b"An unexpected internal server error occurred" in response.data or b"database error" in response.data
+    assert response.status_code == 200
+    assert response.request.path == '/characters'
+    with client.application.app_context():
+        char = Character.query.filter_by(name='Text Token').first()
+        assert char is not None
+        assert char.image_path
+        assert char.image_path.startswith('uploads/')
+        assert char.image_path.endswith('.txt')

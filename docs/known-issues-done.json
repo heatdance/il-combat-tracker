@@ -1,0 +1,352 @@
+{
+  "$schema": "requirements/requirements.schema.json",
+  "kind": "known-issues-done",
+  "version": 1,
+  "title": "Known Issues (Done)",
+  "summary": "Resolved defects — historical record (April 2026).",
+  "items": [
+    {
+      "id": "kid-combat-finish-battle-redirection",
+      "category": "Combat Loop & Resilience",
+      "title": "Finish Battle Redirection",
+      "status": "done",
+      "notes": "Fixed by explicit manual SocketIO event registration."
+    },
+    {
+      "id": "kid-combat-initiative-deadlock",
+      "category": "Combat Loop & Resilience",
+      "title": "Initiative Roller Deadlock",
+      "status": "done",
+      "notes": "Reassignment logic hardened (obsolete via pivot)."
+    },
+    {
+      "id": "kid-combat-round-progression",
+      "category": "Combat Loop & Resilience",
+      "title": "Round Progression",
+      "status": "done",
+      "notes": "Verified correct round increment logic with initiative winner."
+    },
+    {
+      "id": "kid-combat-turn-auto-swap",
+      "category": "Combat Loop & Resilience",
+      "title": "Turn Auto-Swap",
+      "status": "done",
+      "notes": "Verified turn swaps correctly on player disconnect."
+    },
+    {
+      "id": "kid-combat-gm-logout-typeerror",
+      "category": "Combat Loop & Resilience",
+      "title": "GM Logout TypeError",
+      "status": "done",
+      "notes": "Removed invalid broadcast=True argument."
+    },
+    {
+      "id": "kid-ui-hp-toggle-broadcast",
+      "category": "UI & Quality of Life",
+      "title": "Show/Hide HP toggle",
+      "status": "done",
+      "notes": "Broadcasts UI update to players in real-time."
+    },
+    {
+      "id": "kid-ui-background-scaling",
+      "category": "UI & Quality of Life",
+      "title": "Background scaling",
+      "status": "done",
+      "notes": "Background fills 16:9 area correctly."
+    },
+    {
+      "id": "kid-ui-character-frames",
+      "category": "UI & Quality of Life",
+      "title": "Character Frames",
+      "status": "done",
+      "notes": "Fixed regression where frames disappeared after sync."
+    },
+    {
+      "id": "kid-ui-gm-roll-placeholders",
+      "category": "UI & Quality of Life",
+      "title": "GM Roll Placeholders",
+      "status": "done",
+      "notes": "Restored GM is rolling... for players."
+    },
+    {
+      "id": "kid-ui-image-cleanup",
+      "category": "UI & Quality of Life",
+      "title": "Image Cleanup",
+      "status": "done",
+      "notes": "Strict file deletion on portrait update."
+    },
+    {
+      "id": "kid-ui-hp-validation",
+      "category": "UI & Quality of Life",
+      "title": "Input Validation",
+      "status": "done",
+      "notes": "Server-side validation for non-integer HP."
+    },
+    {
+      "id": "kid-ui-character-deletion",
+      "category": "UI & Quality of Life",
+      "title": "Character Deletion",
+      "status": "done",
+      "notes": "Players can delete their own characters (feature implemented/verified)."
+    },
+    {
+      "id": "kid-ui-creature-instance-deletion",
+      "category": "UI & Quality of Life",
+      "title": "Creature Instance Deletion",
+      "status": "done",
+      "notes": "GMs remove individual instances from the board via Remove on tokens."
+    },
+    {
+      "id": "kid-ui-placement-removal-restrictions",
+      "category": "UI & Quality of Life",
+      "title": "Placement/Removal Restrictions",
+      "status": "done",
+      "notes": "Add/Remove creature only when curtain dropped or outside battle."
+    },
+    {
+      "id": "kid-ui-multiple-instance-rendering",
+      "category": "UI & Quality of Life",
+      "title": "Multiple Instance Rendering",
+      "status": "done",
+      "notes": "Multiple instances of same template use unique IDs and real-time placement."
+    },
+    {
+      "id": "kid-ui-individual-instance-hp",
+      "category": "UI & Quality of Life",
+      "title": "Individual Instance HP",
+      "status": "done",
+      "notes": "Each board instance tracks its own HP separate from template."
+    },
+    {
+      "id": "kid-ui-character-recrop",
+      "category": "UI & Quality of Life",
+      "title": "Character Re-cropping",
+      "status": "done",
+      "notes": "Edit character updates crop coordinates and re-processes image (B3)."
+    },
+    {
+      "id": "kid-ui-spectator-curtain-sync",
+      "category": "UI & Quality of Life",
+      "title": "Spectator Curtain Sync",
+      "status": "done",
+      "notes": "Spectators receive real-time curtain updates (K1/E5)."
+    },
+    {
+      "id": "kid-ui-dice-validation",
+      "category": "UI & Quality of Life",
+      "title": "Dice Roll Validation",
+      "status": "done",
+      "notes": "Server-side NdE validation and bounds (H1/H2)."
+    },
+    {
+      "id": "kid-ui-session-heartbeat",
+      "category": "UI & Quality of Life",
+      "title": "Session Heartbeat",
+      "status": "done",
+      "notes": "Lifecycle task frequency 30s to match GM heartbeat (A4/O7)."
+    },
+    {
+      "id": "kid-ui-direct-spectator-access",
+      "category": "UI & Quality of Life",
+      "title": "Direct Spectator Access",
+      "status": "done",
+      "notes": "Join as Spectator on character select; clears prior selection unless forced spectate (K-R2)."
+    },
+    {
+      "id": "kid-ui-server-shutdown-resilience",
+      "category": "UI & Quality of Life",
+      "title": "Server Shutdown Resilience",
+      "status": "done",
+      "notes": "Clients detect disconnect; Server Stopped overlay and return-to-login."
+    },
+    {
+      "id": "kid-ui-connection-list-integrity",
+      "category": "UI & Quality of Life",
+      "title": "Connection List Integrity",
+      "status": "done",
+      "notes": "Players removed from connection list when returning to character select; no ghost players; clean state on restart."
+    },
+    {
+      "id": "kid-session-four-player-limit",
+      "category": "Session & Lobby",
+      "title": "4-player limit",
+      "status": "done",
+      "notes": "Enforced with redirection to spectator (testing limit may use 2)."
+    },
+    {
+      "id": "kid-session-character-limit",
+      "category": "Session & Lobby",
+      "title": "Character limit",
+      "status": "done",
+      "notes": "3-character limit per player enforced."
+    },
+    {
+      "id": "kid-session-logout-redirect",
+      "category": "Session & Lobby",
+      "title": "Logout Redirect",
+      "status": "done",
+      "notes": "Standardized Flask-Login behavior."
+    },
+    {
+      "id": "kid-session-player-approval-ws",
+      "category": "Session & Lobby",
+      "title": "Player Approval",
+      "status": "done",
+      "notes": "WebSocket events for real-time dashboard updates."
+    },
+    {
+      "id": "kid-spec-kr1-overflow",
+      "category": "Spectator System (Regressions)",
+      "title": "K-R1: Overflow Connection",
+      "status": "done",
+      "notes": "Players above limit handled as spectators."
+    },
+    {
+      "id": "kid-spec-kr2-promotion",
+      "category": "Spectator System (Regressions)",
+      "title": "K-R2: Promotion Logic",
+      "status": "done",
+      "notes": "Promoted spectators redirect to battle/lobby using existing selection."
+    },
+    {
+      "id": "kid-spec-kr3-viewport",
+      "category": "Spectator System (Regressions)",
+      "title": "K-R3: Viewport Clipping",
+      "status": "done",
+      "notes": "Spectator battle view centered; bounds stabilized."
+    },
+    {
+      "id": "kid-spec-kr4-char-select-loop",
+      "category": "Spectator System (Regressions)",
+      "title": "K-R4: Character Selection Loop",
+      "status": "done",
+      "notes": "Join button uses existing character selection."
+    },
+    {
+      "id": "kid-spec-kr5-spectator-list",
+      "category": "Spectator System (Regressions)",
+      "title": "K-R5: Spectator List Nulling",
+      "status": "done",
+      "notes": "Spectator list included in all player update events."
+    },
+    {
+      "id": "kid-spec-kr6-flash-messages",
+      "category": "Spectator System (Regressions)",
+      "title": "K-R6: Contradictory Flash Messages",
+      "status": "done",
+      "notes": "session.pop('_flashes') before redirects for single relevant message."
+    },
+    {
+      "id": "kid-spec-kr7-spectator-curtain",
+      "category": "Spectator System (Regressions)",
+      "title": "K-R7: Spectator Curtain",
+      "status": "done",
+      "notes": "Curtain state synchronizes for spectators."
+    },
+    {
+      "id": "kid-access-char-creation-restriction",
+      "category": "Access & UI (v1.0 Final)",
+      "title": "Character Creation Restriction",
+      "status": "done",
+      "notes": "Players up to 3 characters; GMs unrestricted (routes_player.py)."
+    },
+    {
+      "id": "kid-access-character-card-framing",
+      "category": "Access & UI (v1.0 Final)",
+      "title": "Character Card Framing",
+      "status": "done",
+      "notes": "characters.html applies framed-player-token / no-frame-player-token from has_frame (asset traceability)."
+    },
+    {
+      "id": "kid-e2e-duplicate-listeners",
+      "category": "Testability & UI Hardening",
+      "title": "Duplicate Event Listeners",
+      "status": "done",
+      "notes": "Redundant battle transition listeners removed."
+    },
+    {
+      "id": "kid-e2e-blocking-modals",
+      "category": "Testability & UI Hardening",
+      "title": "Blocking UI Modals",
+      "status": "done",
+      "notes": "alert/confirm replaced or handled for automation."
+    },
+    {
+      "id": "kid-e2e-timing-fragility",
+      "category": "Testability & UI Hardening",
+      "title": "Timing Fragility",
+      "status": "done",
+      "notes": "Targeted DOM updates or deterministic async instead of full reloads where applicable."
+    },
+    {
+      "id": "kid-e2e-stable-selectors",
+      "category": "Testability & UI Hardening",
+      "title": "Stable Selectors",
+      "status": "done",
+      "notes": "data-testid on Finish Fight, Add Creature, HP displays."
+    },
+    {
+      "id": "kid-e2e-consolidate-js",
+      "category": "Testability & UI Hardening",
+      "title": "Consolidate JS Logic",
+      "status": "done",
+      "notes": "Duplicate click handlers removed."
+    },
+    {
+      "id": "kid-e2e-session-state-dom",
+      "category": "Testability & UI Hardening",
+      "title": "Expose State in DOM",
+      "status": "done",
+      "notes": "data-session-state on body."
+    },
+    {
+      "id": "kid-e2e-nonblocking-feedback",
+      "category": "Testability & UI Hardening",
+      "title": "Non-Blocking Feedback",
+      "status": "done",
+      "notes": "Toasts and custom modals."
+    },
+    {
+      "id": "kid-e2e-standardize-testid",
+      "category": "Testability & UI Hardening",
+      "title": "Standardize data-testid",
+      "status": "done",
+      "notes": "Critical elements have stable selectors."
+    },
+    {
+      "id": "kid-e2e-deterministic-async",
+      "category": "Testability & UI Hardening",
+      "title": "Deterministic Async Flow",
+      "status": "done",
+      "notes": "Socket.io and fetch used for state sync."
+    },
+    {
+      "id": "kid-e2e-hacks-removal",
+      "category": "Testability & UI Hardening",
+      "title": "E2E Hacks Removal",
+      "status": "done",
+      "notes": "DB/Socket bypasses replaced with UI-driven flows in tests."
+    },
+    {
+      "id": "kid-e2e-visibility-sync",
+      "category": "Testability & UI Hardening",
+      "title": "Visibility Sync",
+      "status": "done",
+      "notes": "WebSocket visibility updates hardened; fewer reload races."
+    },
+    {
+      "id": "kid-e2e-z-index",
+      "category": "Testability & UI Hardening",
+      "title": "Z-Index Verification",
+      "status": "done",
+      "notes": "Stacking order assertions enabled and verified."
+    },
+    {
+      "id": "kid-e2e-background-crud-tests",
+      "category": "Testability & UI Hardening",
+      "title": "Background CRUD Hardening",
+      "status": "done",
+      "notes": "Tests use UI-driven background creation."
+    }
+  ]
+}
